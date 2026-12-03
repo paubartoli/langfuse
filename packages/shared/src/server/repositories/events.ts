@@ -41,7 +41,7 @@ import {
 import { compileClickhouseQuery } from "../query-ast/compile";
 import { getClickhouseKysely } from "../query-ast/dialect";
 import type { ClickHouseDatabase } from "../query-ast/schema";
-import type { WireRow } from "../query-ast/wireRow";
+import { queryClickhouseAst } from "../query-ast/exec";
 import { promptGenerationEvents } from "./prompt-events";
 import {
   aliasRef,
@@ -868,10 +868,8 @@ export const getObservationMetricsForPromptsFromEvents = async (
     ])
     .groupBy(["e.prompt_id", "e.prompt_version"])
     .orderBy("e.prompt_version", "desc");
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const rows = await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -909,10 +907,8 @@ export const getObservationsWithPromptNameFromEvents = async (
       qb.where("start_time", "<=", toTimestamp!),
     )
     .groupBy("prompt_name");
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const rows = await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -1303,11 +1299,8 @@ async function getObservationByIdFromEventsTableInternal({
       qb.select((eb) => observationIoSelects(eb, renderingProps.truncated)),
     );
 
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-
-  return await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  return await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService,
   });
@@ -1402,11 +1395,8 @@ export const getObservationIdentityByIdFromEventsTable = async ({
     traceId,
   }).select((eb) => observationIdentitySelects(eb));
 
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-
-  const [record] = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const [record] = await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService: preferredClickhouseService ?? "EventsReadOnly",
   });
@@ -1521,11 +1511,8 @@ export const getTraceByIdFromEventsTable = async ({
     .orderBy("t.timestamp", "desc")
     .limit(literal(1));
 
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-
-  const records = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const records = await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService: preferredClickhouseService ?? "EventsReadOnly",
   });
@@ -1637,16 +1624,8 @@ export const getTracesIdentifierForSession = async (
 export const hasAnyTraceFromEventsTable = async (
   projectId: string,
 ): Promise<boolean> => {
-  const { sql: query, params } = compileHasAnyFromEventsTable({
+  const rows = await queryClickhouseAst(hasAnyFromEventsTableQuery("trace"), {
     projectId,
-    kind: "trace",
-  });
-
-  const rows = await queryClickhouse<
-    WireRow<ReturnType<typeof hasAnyFromEventsTableQuery>>
-  >({
-    query,
-    params,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
     clickhouseSettings: {
@@ -1662,8 +1641,7 @@ type HasAnyEventsKind = "trace" | "user" | "session";
 /**
  * The existence probe behind `hasAnyTraceFromEventsTable`, `hasAnyUserFromEventsTable`
  * and `hasAnySessionFromEventsTable`: a row comes back iff the project has an
- * event of `kind`. Split from the compile call so their exec calls can name its
- * row type.
+ * event of `kind`.
  */
 function hasAnyFromEventsTableQuery(kind: HasAnyEventsKind) {
   return getClickhouseKysely()
@@ -1678,16 +1656,6 @@ function hasAnyFromEventsTableQuery(kind: HasAnyEventsKind) {
         .where("session_id", "!=", literal("")),
     )
     .limit(literal(1));
-}
-
-function compileHasAnyFromEventsTable(opts: {
-  projectId: string;
-  kind: HasAnyEventsKind;
-}) {
-  return compileClickhouseQuery(
-    hasAnyFromEventsTableQuery(opts.kind),
-    opts.projectId,
-  );
 }
 
 /**
@@ -3286,14 +3254,8 @@ export async function getAgentGraphDataFromEventsTable(
           .limit(MAX_OBSERVATIONS_PER_SESSION)
       : baseBuilder.where("e.trace_id", "=", params.traceId);
 
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
+  return queryClickhouseAst(builder, {
     projectId,
-  );
-
-  return queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -3496,14 +3458,8 @@ export const getObservationsBatchIOFromEventsTable = async <
     )
     .where("e.start_time", ">=", minTimestamp)
     .where("e.start_time", "<=", maxTimestamp);
-  const { sql: query, params } = compileClickhouseQuery(
-    builder,
-    opts.projectId,
-  );
-
-  const results = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const results = await queryClickhouseAst(builder, {
+    projectId: opts.projectId,
     tags: { projectId: opts.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -3580,7 +3536,7 @@ interface ObservationIOReadOpts {
 //
 // `select` wraps the field expression into the one selected column; `T` and
 // `A` are its value type and alias (`byteLength(field).as("len")` → a `len`
-// number), so the read's `WireRow` names that column.
+// number), so the read's row types that column.
 function observationIOFieldReadQuery<T, A extends string>(
   opts: ObservationIOReadOpts,
   select: (field: AliasableExpression<string>) => AliasedExpression<T, A>,
@@ -3626,13 +3582,8 @@ export const getObservationIOFieldByteLengthFromEventsTable = async (
   const builder = observationIOFieldReadQuery(opts, (field) =>
     byteLength(field).as("len"),
   );
-  const { sql: query, params } = compileClickhouseQuery(
-    builder,
-    opts.projectId,
-  );
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const rows = await queryClickhouseAst(builder, {
+    projectId: opts.projectId,
     tags: { projectId: opts.projectId, route: "observation-io-stream-length" },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -3726,14 +3677,8 @@ export const getObservationFullIOForSessionFromEventsTable = async (opts: {
     .where("e.start_time", "<=", maxTimestamp)
     .orderBy("e.event_ts", "desc")
     .limit(literal(1));
-  const { sql: query, params } = compileClickhouseQuery(
-    builder,
-    opts.projectId,
-  );
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const rows = await queryClickhouseAst(builder, {
+    projectId: opts.projectId,
     tags: { projectId: opts.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -3775,14 +3720,8 @@ export const getObservationsTraceIdsFromEventsTable = async (opts: {
     .select(["e.trace_id as trace_id", "e.span_id as span_id"])
     .where("e.span_id", "in", observationIds);
 
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
+  const result = await queryClickhouseAst(builder, {
     projectId,
-  );
-
-  const result = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -3990,16 +3929,8 @@ export const getUserMetricsFromEventsTable = async (
 export const hasAnyUserFromEventsTable = async (
   projectId: string,
 ): Promise<boolean> => {
-  const { sql: query, params } = compileHasAnyFromEventsTable({
+  const rows = await queryClickhouseAst(hasAnyFromEventsTableQuery("user"), {
     projectId,
-    kind: "user",
-  });
-
-  const rows = await queryClickhouse<
-    WireRow<ReturnType<typeof hasAnyFromEventsTableQuery>>
-  >({
-    query,
-    params,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4226,16 +4157,8 @@ export const getEventsForAnalyticsIntegrations = async function* (
 export const hasAnySessionFromEventsTable = async (
   projectId: string,
 ): Promise<boolean> => {
-  const { sql: query, params } = compileHasAnyFromEventsTable({
+  const rows = await queryClickhouseAst(hasAnyFromEventsTableQuery("session"), {
     projectId,
-    kind: "session",
-  });
-
-  const rows = await queryClickhouse<
-    WireRow<ReturnType<typeof hasAnyFromEventsTableQuery>>
-  >({
-    query,
-    params,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4268,14 +4191,8 @@ export const getTraceMetadataByIdsFromEvents = async (props: {
     .where("e.trace_id", "in", props.traceIds)
     .$call(limitBy({ count: 1, columns: (eb) => [eb.ref("e.trace_id")] }));
 
-  const { sql: query, params } = compileClickhouseQuery(
-    builder,
-    props.projectId,
-  );
-
-  return queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  return queryClickhouseAst(builder, {
+    projectId: props.projectId,
     tags: { projectId: props.projectId },
     clickhouseConfigs: props.clickhouseConfigs,
     preferredClickhouseService: "EventsReadOnly",
@@ -4584,14 +4501,8 @@ export const getGatewaySpendSinceFromEvents = async (params: {
           );
         })();
 
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
-    params.projectId,
-  );
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
+  const rows = await queryClickhouseAst(builder, {
+    projectId: params.projectId,
     tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4629,14 +4540,8 @@ export const getGatewayApiKeysLastUsedAtFromEvents = async (params: {
     .where("e.ingestion_api_key", "in", params.apiKeyIds)
     .groupBy("e.ingestion_api_key");
 
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
-    params.projectId,
-  );
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
+  const rows = await queryClickhouseAst(builder, {
+    projectId: params.projectId,
     tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4698,14 +4603,8 @@ export const getGatewayGuardrailFlaggedCountsFromEvents = async (params: {
     .where((eb) => eb(aliasRef<string>("guardrail_key"), "in", guardrailKeys))
     .groupBy(aliasRef("guardrail_key"));
 
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
-    params.projectId,
-  );
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
+  const rows = await queryClickhouseAst(builder, {
+    projectId: params.projectId,
     tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4777,14 +4676,8 @@ export const getGatewayGuardrailFlaggedTimeSeriesFromEvents = async (params: {
       .orderBy(aliasRef("time_dimension"), "asc")
       .$call(fill);
 
-    const { sql: query, params: queryParams } = compileClickhouseQuery(
-      builder,
-      params.projectId,
-    );
-
-    const rows = await queryClickhouse<WireRow<typeof builder>>({
-      query,
-      params: queryParams,
+    const rows = await queryClickhouseAst(builder, {
+      projectId: params.projectId,
       tags: { projectId: params.projectId },
       preferredClickhouseService: "EventsReadOnly",
     });
@@ -4824,14 +4717,8 @@ export const getGatewayGuardrailFlaggedTimeSeriesFromEvents = async (params: {
     .orderBy(aliasRef("time_dimension"), "asc")
     .$call(fill);
 
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
-    params.projectId,
-  );
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
+  const rows = await queryClickhouseAst(builder, {
+    projectId: params.projectId,
     tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4927,11 +4814,8 @@ export const getSessionMetricsFromEvents = async <
     .where("session_id", "!=", literal(""))
     .groupBy("session_id")
     .limit(sessionIds.length);
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const rows = await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4995,13 +4879,8 @@ export async function getLatestSdkVersionInfoFromEvents(params: {
       "e.telemetry_sdk_language",
     ])
     .orderBy("last_seen", "desc");
-  const { sql: query, params: queryParams } = compileClickhouseQuery(
-    builder,
+  const result = await queryClickhouseAst(builder, {
     projectId,
-  );
-  const result = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params: queryParams,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -5075,11 +4954,8 @@ export const getTracesIdentifierForSessionFromEvents = async (
       }),
     );
 
-  const { sql: query, params } = compileClickhouseQuery(builder, projectId);
-
-  const rows = await queryClickhouse<WireRow<typeof builder>>({
-    query,
-    params,
+  const rows = await queryClickhouseAst(builder, {
+    projectId,
     tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
