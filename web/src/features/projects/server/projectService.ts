@@ -55,12 +55,7 @@ export class ProjectService {
    * Callers must check `project:delete`.
    */
   async delete(params: DeleteProjectParams) {
-    const { project, deletedApiKeys } =
-      await this.softDeleteAndUnlinkGateway(params);
-    await this.apiAuthService.invalidateCachedApiKeys(
-      deletedApiKeys,
-      `project ${params.projectId}`,
-    );
+    const project = await this.softDeleteAndUnlinkGateway(params);
     await auditLog({
       ...params.actor,
       resourceType: "project",
@@ -159,8 +154,8 @@ export class ProjectService {
   }
 
   private async softDeleteAndUnlinkGateway(params: DeleteProjectParams) {
-    const { project, clearedGateway, deletedApiKeys } =
-      await this.prisma.$transaction(async (tx) => {
+    const { project, clearedGateway } = await this.prisma.$transaction(
+      async (tx) => {
         const clearedGateway = await new GatewayConfigService(
           tx,
         ).clearIngestionProject(params);
@@ -171,7 +166,7 @@ export class ProjectService {
             "Deleting the AI Gateway ingestion project requires the gateway:manage permission.",
           );
         }
-        const deletedApiKeys = await apiKeyService.revoke(
+        await apiKeyService.revoke(
           { ...params.context, prisma: tx },
           { projectId: params.projectId },
         );
@@ -179,12 +174,13 @@ export class ProjectService {
           where: { id: params.projectId, orgId: params.organizationId },
           data: { deletedAt: new Date() },
         });
-        return { project, clearedGateway, deletedApiKeys };
-      });
+        return { project, clearedGateway };
+      },
+    );
     if (clearedGateway) {
       await invalidateGatewayResolveCacheForOrganization(params.organizationId);
     }
-    return { project, deletedApiKeys };
+    return project;
   }
 
   private async queueHardDelete(params: DeleteProjectParams) {

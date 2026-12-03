@@ -5,10 +5,7 @@ import {
   type OrderByState,
 } from "@langfuse/shared";
 import { Prisma, type PrismaClient } from "@langfuse/shared/src/db";
-import {
-  getGatewayApiKeysLastUsedAtFromEvents,
-  invalidateCachedApiKeys,
-} from "@langfuse/shared/src/server";
+import { getGatewayApiKeysLastUsedAtFromEvents } from "@langfuse/shared/src/server";
 import { createApiKey } from "@langfuse/shared/src/server/auth/apiKeys";
 import {
   OrganizationId,
@@ -16,7 +13,6 @@ import {
   SystemRoleId,
   UserId,
 } from "@langfuse/shared/rbac";
-import type { Cluster, Redis } from "ioredis";
 
 import { env } from "@/src/env.mjs";
 import { auditLog } from "@/src/features/audit-logs/auditLog";
@@ -37,10 +33,7 @@ export class GatewayApiKeyService {
   private readonly repository: GatewayApiKeyRepository;
   private readonly configRepository: GatewayConfigRepository;
 
-  constructor(
-    private readonly prisma: PrismaClient,
-    private readonly redis?: Redis | Cluster | null,
-  ) {
+  constructor(private readonly prisma: PrismaClient) {
     this.repository = new GatewayApiKeyRepository(prisma);
     this.configRepository = new GatewayConfigRepository(prisma);
   }
@@ -216,8 +209,6 @@ export class GatewayApiKeyService {
     if (!deleted) {
       throw new LangfuseNotFoundError("Gateway API key not found");
     }
-
-    await invalidateCachedApiKeys([deleted], `key ${deleted.id}`, this.redis);
   }
 }
 

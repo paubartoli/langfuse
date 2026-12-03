@@ -23,7 +23,6 @@ import {
 } from "@/src/features/feature-flags/utils";
 import { advanceSessionsExpiredAtForUser } from "@/src/features/auth/lib/sessionExpiration";
 import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
-import { invalidateCachedApiKeys } from "@langfuse/shared/src/server";
 
 // Deleting a user fires a foreign-key action on every table that references
 // users, and many of those columns are unindexed, so the delete scans those
@@ -207,7 +206,7 @@ export const userAccountRouter = createTRPCRouter({
 
     // Wrap check and delete in a serializable transaction to prevent race conditions
     // when organization owners are removed concurrently
-    const { sfdcRemovals, revokedKeys } = await ctx.prisma.$transaction(
+    const { sfdcRemovals } = await ctx.prisma.$transaction(
       async (tx) => {
         // Verify user can be deleted
         const { canDelete } = await checkUserCanBeDeleted(userId, tx);
@@ -232,7 +231,7 @@ export const userAccountRouter = createTRPCRouter({
           select: { orgId: true },
         });
 
-        const revokedKeys = await apiKeyService.revoke(
+        await apiKeyService.revoke(
           { ...ctx.session, prisma: tx },
           { memberUserId: userId },
         );
@@ -250,7 +249,6 @@ export const userAccountRouter = createTRPCRouter({
             orgId,
             email: user?.email,
           })),
-          revokedKeys,
         };
       },
       {
@@ -258,8 +256,6 @@ export const userAccountRouter = createTRPCRouter({
         timeout: DELETE_ACCOUNT_TRANSACTION_TIMEOUT_MS,
       },
     );
-
-    await invalidateCachedApiKeys(revokedKeys, `user ${userId}`);
 
     // SFDC: remove every org-member bridge the cascade just deleted. After
     // commit so a rolled-back delete never desyncs SFDC; removeUser never

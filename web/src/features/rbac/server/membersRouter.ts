@@ -22,7 +22,6 @@ import {
   getUserProjectRoles,
   getUserProjectRolesCount,
   escapeSqlLikePattern,
-  invalidateCachedApiKeys,
   invalidateCachedUserApiKeys,
 } from "@langfuse/shared/src/server";
 import { env } from "@/src/env.mjs";
@@ -139,43 +138,37 @@ export const membersRouter = createTRPCRouter({
           message: "You do not have access to delete organization members",
         });
 
-      const { deleted, revokedKeys } = await ctx.prisma.$transaction(
-        async (tx) => {
-          await assertValidOrgOwnershipChange({
-            tx,
+      const deleted = await ctx.prisma.$transaction(async (tx) => {
+        await assertValidOrgOwnershipChange({
+          tx,
+          session: ctx.session,
+          orgId: input.orgId,
+          from: await lockOrgMembershipRole(tx, orgMembership.id),
+        });
+        const deleted = await deleteOrgMembership(tx, {
+          orgId: input.orgId,
+          userId: orgMembership.userId,
+        });
+        await apiKeyService.revoke(
+          { ...ctx.session, prisma: tx },
+          { memberUserId: orgMembership.userId, orgId: input.orgId },
+        );
+        await deleteSessionViewsWithoutProjectAccess(tx, {
+          userId: orgMembership.userId,
+          orgId: input.orgId,
+        });
+        await auditLog(
+          {
             session: ctx.session,
-            orgId: input.orgId,
-            from: await lockOrgMembershipRole(tx, orgMembership.id),
-          });
-          const deleted = await deleteOrgMembership(tx, {
-            orgId: input.orgId,
-            userId: orgMembership.userId,
-          });
-          const revokedKeys = await apiKeyService.revoke(
-            { ...ctx.session, prisma: tx },
-            { memberUserId: orgMembership.userId, orgId: input.orgId },
-          );
-          await deleteSessionViewsWithoutProjectAccess(tx, {
-            userId: orgMembership.userId,
-            orgId: input.orgId,
-          });
-          await auditLog(
-            {
-              session: ctx.session,
-              resourceType: "orgMembership",
-              resourceId: orgMembership.id,
-              action: "delete",
-              before: orgMembership,
-            },
-            tx,
-          );
-          return { deleted, revokedKeys };
-        },
-      );
-      await invalidateCachedApiKeys(
-        revokedKeys,
-        `user ${orgMembership.userId}`,
-      );
+            resourceType: "orgMembership",
+            resourceId: orgMembership.id,
+            action: "delete",
+            before: orgMembership,
+          },
+          tx,
+        );
+        return deleted;
+      });
 
       // SFDC: remove the org-member bridge.
       await getSfdcService()?.removeUser({

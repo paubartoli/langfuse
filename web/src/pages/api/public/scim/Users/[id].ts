@@ -7,11 +7,7 @@ import {
   updateOrgMembership,
 } from "@langfuse/shared/memberships";
 import { Prisma, prisma, type User, type Role } from "@langfuse/shared/src/db";
-import {
-  invalidateCachedApiKeys,
-  logger,
-  withSerializableRetry,
-} from "@langfuse/shared/src/server";
+import { logger, withSerializableRetry } from "@langfuse/shared/src/server";
 import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 import { evictUserAccessCaches } from "@/src/features/rbac/server/evictUserAccessCaches";
 import {
@@ -290,17 +286,16 @@ async function deprovisionOrReject(
           "Revoking a member's API keys requires API_AUTH_MIGRATION=shadow or enforce",
         );
       }
-      const revokedKeys = await apiKeyService.revoke(
+      await apiKeyService.revoke(
         { ...ctx, prisma: tx },
         { memberUserId: userId, orgId },
       );
       await deleteSessionViewsWithoutProjectAccess(tx, { userId, orgId });
-      return { result: "deleted" as const, membership, revokedKeys };
+      return { result: "deleted" as const, membership };
     });
 
     // Only audit and sync when a membership was actually removed.
     if (outcome.result === "deleted") {
-      await invalidateCachedApiKeys(outcome.revokedKeys, `user ${userId}`);
       await auditLog({
         resourceType: "orgMembership",
         resourceId: outcome.membership.id,

@@ -17,8 +17,8 @@ import {
 import { createShaHash } from "./apiKeys";
 import { gatewayApiFormats } from "../../features/ai-gateway/constants";
 
-/** invalidatedApiKeyMarkerTtlSeconds outlasts any in-flight request that read a key before it was invalidated */
-const invalidatedApiKeyMarkerTtlSeconds = 30;
+/** invalidatedApiKeyMarkerTtlSeconds outlasts any in-flight request that read a key before it was invalidated, and the longest transaction that revokes keys */
+const invalidatedApiKeyMarkerTtlSeconds = 60;
 
 /** cacheKeysForRows includes legacy and versioned credential entries. */
 function cacheKeysForRows(apiKeys: CachedApiKeyIdentity[]): string[] {

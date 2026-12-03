@@ -3,7 +3,6 @@ import { z } from "zod";
 import { prisma } from "@langfuse/shared/src/db";
 import {
   invalidateAllCachedApiKeys,
-  invalidateCachedApiKeys,
   logger,
   redis,
 } from "@langfuse/shared/src/server";
@@ -70,11 +69,7 @@ export default async function handler(
         `trying to remove API keys for projects ${body.data.projectIds.join(", ")}`,
       );
 
-      const deletedApiKeys = await deleteProjectApiKeys(body.data.projectIds);
-      await invalidateCachedApiKeys(
-        deletedApiKeys,
-        `projects ${body.data.projectIds.join(", ")}`,
-      );
+      await deleteProjectApiKeys(body.data.projectIds);
 
       logger.info(
         `Removed API keys for projects ${body.data.projectIds.join(", ")}`,
@@ -122,17 +117,14 @@ export default async function handler(
 
 /** deleteProjectApiKeys deletes every key of the projects and records one audit entry per key */
 async function deleteProjectApiKeys(projectIds: string[]) {
-  return prisma.$transaction(
+  await prisma.$transaction(
     async (tx) => {
-      const deletedApiKeys = [];
       for (const projectId of projectIds) {
-        const apiKeys = await apiKeyService.revoke(
+        await apiKeyService.revoke(
           { ...adminContext(), prisma: tx },
           { projectId },
         );
-        deletedApiKeys.push(...apiKeys);
       }
-      return deletedApiKeys;
     },
     { timeout: deleteProjectApiKeysTimeoutMs },
   );

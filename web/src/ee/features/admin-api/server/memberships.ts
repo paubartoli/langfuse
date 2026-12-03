@@ -2,7 +2,6 @@ import { type NextApiRequest, type NextApiResponse } from "next";
 import { z } from "zod";
 
 import { getSfdcService } from "@/src/ee/features/sfdc-sync/server/sfdcService";
-import { invalidateCachedApiKeys } from "@langfuse/shared/src/server";
 import { evictUserAccessCaches } from "@/src/features/rbac/server/evictUserAccessCaches";
 import { requireGatewayEnabledForRole } from "@/src/features/ai-gateway/server/availability";
 import { auditLog } from "@/src/features/audit-logs/auditLog";
@@ -164,12 +163,12 @@ export async function handleDeleteMembership(
     });
   }
 
-  const { deleted, revokedKeys } = await prisma.$transaction(async (tx) => {
+  const deleted = await prisma.$transaction(async (tx) => {
     const before = await tx.organizationMembership.findUnique({
       where: { orgId_userId: { orgId, userId: validatedBody.data.userId } },
     });
     assertAuthorizeMembershipChange(context, orgId);
-    if (!before) return { deleted: false, revokedKeys: [] };
+    if (!before) return false;
     await assertValidOrgOwnershipChange({
       tx,
       context,
@@ -188,7 +187,7 @@ export async function handleDeleteMembership(
       },
       tx,
     );
-    const revokedKeys = await apiKeyService.revoke(
+    await apiKeyService.revoke(
       { ...context, prisma: tx },
       { memberUserId: before.userId, orgId },
     );
@@ -196,12 +195,8 @@ export async function handleDeleteMembership(
       userId: validatedBody.data.userId,
       orgId,
     });
-    return { deleted: true, revokedKeys };
+    return true;
   });
-  await invalidateCachedApiKeys(
-    revokedKeys,
-    `user ${validatedBody.data.userId}`,
-  );
 
   if (deleted) {
     const user = await prisma.user.findUnique({

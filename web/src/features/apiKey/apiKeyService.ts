@@ -5,7 +5,10 @@ import {
   type Prisma,
   type PrismaClient,
 } from "@langfuse/shared/src/db";
-import { withTransaction } from "@langfuse/shared/src/server";
+import {
+  invalidateCachedApiKeys,
+  withTransaction,
+} from "@langfuse/shared/src/server";
 import {
   deleteApiKey,
   deleteApiKeys,
@@ -22,12 +25,12 @@ const adminApiKeyId = "ADMIN_API_KEY";
 
 /** apiKeyService revokes api keys on behalf of an authenticated caller */
 export const apiKeyService = {
-  /** revoke deletes the revoked api keys and audits each delete as the caller */
+  /** revoke deletes the revoked api keys, audits each delete as the caller, and invalidates their cache entries */
   async revoke(
     ctx: ServerContext,
     revoked: RevokedApiKeys,
   ): Promise<DeletedApiKey[]> {
-    return withTransaction(ctx.prisma ?? prisma, async (tx) => {
+    const apiKeys = await withTransaction(ctx.prisma ?? prisma, async (tx) => {
       const apiKeys = await deleteRevokedApiKeys(tx, revoked);
       for (const apiKey of apiKeys) {
         const orgId = apiKey.orgId ?? apiKey.project?.orgId;
@@ -49,6 +52,14 @@ export const apiKeyService = {
       }
       return apiKeys;
     });
+    // inside a caller's transaction this runs before its commit, which the marker outlasts
+    if (apiKeys.length > 0) {
+      await invalidateCachedApiKeys(
+        apiKeys,
+        `keys ${apiKeys.map(({ id }) => id).join(", ")}`,
+      );
+    }
+    return apiKeys;
   },
 };
 

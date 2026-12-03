@@ -22,7 +22,6 @@ import {
   GatewayProvider,
   GatewaySpendLimitInterval,
 } from "@langfuse/shared/src/db";
-import { redis } from "@langfuse/shared/src/server";
 import { InvalidRequestError, orderBy } from "@langfuse/shared";
 import { query as analyticsQuery } from "@langfuse/shared/query";
 
@@ -690,7 +689,7 @@ export const aiGatewayRouter = createTRPCRouter({
         session: ctx.session,
         orgId: input.orgId,
       });
-      return new GatewayApiKeyService(ctx.prisma, redis).list({
+      return new GatewayApiKeyService(ctx.prisma).list({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         searchQuery: input.searchQuery,
@@ -713,7 +712,7 @@ export const aiGatewayRouter = createTRPCRouter({
         session: ctx.session,
         orgId: input.orgId,
       });
-      return new GatewayApiKeyService(ctx.prisma, redis).getLastUsed({
+      return new GatewayApiKeyService(ctx.prisma).getLastUsed({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         apiKeyIds: input.apiKeyIds,
@@ -986,7 +985,7 @@ export const aiGatewayRouter = createTRPCRouter({
       if (input.spendLimit) {
         await spendLimits.requireAvailable(input.orgId);
       }
-      const apiKeys = new GatewayApiKeyService(ctx.prisma, redis);
+      const apiKeys = new GatewayApiKeyService(ctx.prisma);
       const key = await apiKeys.create({
         organizationId: input.orgId,
         name: input.name,
@@ -1049,7 +1048,7 @@ export const aiGatewayRouter = createTRPCRouter({
               limit: input.spendLimit,
               session: ctx.session,
             });
-      const updated = await new GatewayApiKeyService(ctx.prisma, redis).update({
+      const updated = await new GatewayApiKeyService(ctx.prisma).update({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         apiKeyId: input.id,
@@ -1071,7 +1070,7 @@ export const aiGatewayRouter = createTRPCRouter({
         session: ctx.session,
         orgId: input.orgId,
       });
-      await new GatewayApiKeyService(ctx.prisma, redis).revoke({
+      await new GatewayApiKeyService(ctx.prisma).revoke({
         organizationId: input.orgId,
         ownerUserId: getKeyOwnerFilter(usageScope),
         apiKeyId: input.id,

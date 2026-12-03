@@ -1,5 +1,5 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
-import { invalidateCachedApiKeys, logger } from "@langfuse/shared/src/server";
+import { logger } from "@langfuse/shared/src/server";
 import { z } from "zod";
 
 import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
@@ -32,8 +32,6 @@ export async function handleDeleteApiKey(
   if (!deleted) {
     return res.status(404).json({ message: "API key not found" });
   }
-
-  await invalidateCachedApiKeys([deleted], `key ${deleted.id}`);
 
   logger.info(
     `Deleted API key ${apiKeyId} for project ${projectId} via public API`,
