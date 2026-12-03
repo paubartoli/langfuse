@@ -22,8 +22,7 @@ import {
   isInternalViewEnabled,
 } from "@/src/features/feature-flags/utils";
 import { advanceSessionsExpiredAtForUser } from "@/src/features/auth/lib/sessionExpiration";
-import { deleteApiKeys } from "@langfuse/shared/src/server/auth/apiKeys";
-import { auditLog } from "@/src/features/audit-logs/auditLog";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 import { invalidateCachedApiKeys } from "@langfuse/shared/src/server";
 
 // Deleting a user fires a foreign-key action on every table that references
@@ -233,22 +232,10 @@ export const userAccountRouter = createTRPCRouter({
           select: { orgId: true },
         });
 
-        const revokedKeys = await deleteApiKeys(tx, { userId });
-        for (const apiKey of revokedKeys) {
-          if (!apiKey.orgId) continue;
-          await auditLog(
-            {
-              userId,
-              orgId: apiKey.orgId,
-              resourceType: "apiKey",
-              resourceId: apiKey.id,
-              action: "delete",
-              before: apiKey,
-              after: { reason: "user_unbound", userId },
-            },
-            tx,
-          );
-        }
+        const revokedKeys = await apiKeyService.revoke(
+          { ...ctx.session, prisma: tx },
+          { memberUserId: userId },
+        );
 
         // Delete the user (cascade will handle related records)
         await tx.sessionView.deleteMany({

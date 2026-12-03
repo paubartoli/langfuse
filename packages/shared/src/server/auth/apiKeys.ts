@@ -41,6 +41,8 @@ const deletedApiKeySelect = {
   createdByUserId: true,
   createdByApiKeyId: true,
   gatewayAssociation: { select: { metadata: true } },
+  // project keys carry no orgId of their own
+  project: { select: { orgId: true } },
 } satisfies Prisma.ApiKeySelect;
 
 export function getDisplaySecretKey(secretKey: string) {
@@ -355,14 +357,13 @@ async function deleteMatchingApiKeys(
 /** DeleteApiKeyParams names an api key and the project or organization it must belong to */
 type DeleteApiKeyParams = { id: string; isInAppAgentKey?: boolean } & (
   | { projectId: string }
-  | { orgId: string; userId?: string }
+  | { orgId: string }
 );
 
 /** DeleteApiKeysParams selects a project's api keys or a user's api keys, optionally in one organization */
-type DeleteApiKeysParams = { isInAppAgentKey?: boolean } & (
+type DeleteApiKeysParams =
   | { projectId: string }
-  | { userId: string; orgId?: string }
-);
+  | { userId: string; orgId?: string };
 
 /** DeletedApiKey is the non-secret snapshot of a deleted api key */
 type DeletedApiKey = Prisma.ApiKeyGetPayload<{

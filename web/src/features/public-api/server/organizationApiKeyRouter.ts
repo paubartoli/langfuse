@@ -7,18 +7,15 @@ import {
 } from "@/src/server/api/trpc";
 import * as z from "zod";
 import { TRPCError } from "@trpc/server";
-import {
-  invalidateCachedApiKeys,
-  withTransaction,
-} from "@langfuse/shared/src/server";
+import { invalidateCachedApiKeys } from "@langfuse/shared/src/server";
 import { LangfuseNotFoundError } from "@langfuse/shared";
 import {
   createApiKey,
-  deleteApiKey,
   orgBoundApiKeyScopes,
 } from "@langfuse/shared/src/server/auth/apiKeys";
 import { OrganizationId, SystemRoleId, UserId } from "@langfuse/shared/rbac";
 import { apiKeyCreationRoleSchema } from "@/src/features/public-api/server/apiKeyCreationRoleSchema";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 import { excludeGatewayApiKeys } from "@/src/features/ai-gateway/server/apiKey/excludeGatewayApiKeys";
 import { invalidateGatewayResolveCacheForApiKey } from "@/src/features/ai-gateway/server/resolve/gatewayResolveCache";
 import {
@@ -215,26 +212,10 @@ export const organizationApiKeysRouter = createTRPCRouter({
         organizationId: input.orgId,
         scope: "organization:CRUD_apiKeys",
       });
-      const deleted = await withTransaction(ctx.prisma, async (tx) => {
-        const deletedApiKey = await deleteApiKey(tx, {
-          id: input.id,
-          orgId: input.orgId,
-          isInAppAgentKey: false,
-        });
-        if (deletedApiKey) {
-          await auditLog(
-            {
-              session: ctx.session,
-              resourceType: "apiKey",
-              resourceId: deletedApiKey.id,
-              action: "delete",
-              before: deletedApiKey,
-            },
-            tx,
-          );
-        }
-        return deletedApiKey;
-      });
+      const [deleted] = await apiKeyService.revoke(
+        { ...ctx.session, prisma: ctx.prisma },
+        { apiKeyId: input.id, orgId: input.orgId },
+      );
 
       if (!deleted) {
         throw new LangfuseNotFoundError("API key not found");

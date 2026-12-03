@@ -7,7 +7,10 @@ import {
   validateQueryParams,
   handleDeleteApiKey,
 } from "@/src/ee/features/admin-api/server/projects/projectById/apiKeys/apiKeyById";
-import { hasEntitlementBasedOnPlan } from "@langfuse/shared";
+import {
+  hasEntitlementBasedOnPlan,
+  InternalServerError,
+} from "@langfuse/shared";
 import { shadowAuth } from "@/src/features/public-api/server/shadowAuth";
 import { writeProjectError } from "@/src/features/public-api/server/writeError";
 
@@ -75,13 +78,20 @@ export default async function handler(
 
     switch (req.method) {
       case "DELETE":
+        if (!authCheck.ctx) {
+          return writeProjectError(
+            res,
+            new InternalServerError(
+              "Deleting an API key requires API_AUTH_MIGRATION=shadow or enforce",
+            ),
+          );
+        }
         return await handleDeleteApiKey(
           req,
           res,
           projectId,
           apiKeyId,
-          authCheck.scope.orgId,
-          authCheck.scope.apiKeyId,
+          authCheck.ctx,
         );
       default:
         res.status(405).json({ message: "Method Not Allowed" });

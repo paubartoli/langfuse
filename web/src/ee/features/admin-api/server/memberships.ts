@@ -17,7 +17,7 @@ import { assertValidOrgOwnershipChange } from "@/src/features/rbac/server/owners
 import { Role } from "@langfuse/shared";
 import { OrganizationId } from "@langfuse/shared/rbac";
 import { prisma } from "@langfuse/shared/src/db";
-import { deleteApiKeys } from "@langfuse/shared/src/server/auth/apiKeys";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 
 // Schema for request body validation
 const MembershipSchema = z.object({
@@ -188,24 +188,10 @@ export async function handleDeleteMembership(
       },
       tx,
     );
-    const revokedKeys = await deleteApiKeys(tx, {
-      orgId,
-      userId: before.userId,
-    });
-    for (const apiKey of revokedKeys) {
-      await auditLog(
-        {
-          orgId,
-          apiKeyId,
-          resourceType: "apiKey",
-          resourceId: apiKey.id,
-          action: "delete",
-          before: apiKey,
-          after: { reason: "user_unbound", userId: before.userId },
-        },
-        tx,
-      );
-    }
+    const revokedKeys = await apiKeyService.revoke(
+      { ...context, prisma: tx },
+      { memberUserId: before.userId, orgId },
+    );
     await deleteSessionViewsWithoutProjectAccess(tx, {
       userId: validatedBody.data.userId,
       orgId,

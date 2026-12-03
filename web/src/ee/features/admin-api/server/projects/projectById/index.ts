@@ -1,4 +1,8 @@
-import { ForbiddenError, hasEntitlementBasedOnPlan } from "@langfuse/shared";
+import {
+  ForbiddenError,
+  hasEntitlementBasedOnPlan,
+  InternalServerError,
+} from "@langfuse/shared";
 import { type AuthorizationContext } from "@/src/features/auth/policy/types";
 import { ProjectService } from "@/src/features/projects/server/projectService";
 import { type NextApiRequest, type NextApiResponse } from "next";
@@ -120,6 +124,11 @@ export async function handleDeleteProject(
   ctx?: AuthorizationContext,
 ) {
   try {
+    if (!ctx) {
+      throw new InternalServerError(
+        "Deleting a project requires API_AUTH_MIGRATION=shadow or enforce",
+      );
+    }
     const gatewayManageDecision = shadowAuthorize({
       ctx,
       action: "gateway:manage",
@@ -130,6 +139,7 @@ export async function handleDeleteProject(
       organizationId: scope.orgId,
       projectId,
       actor: { apiKeyId: scope.apiKeyId, orgId: scope.orgId, projectId },
+      context: { ...ctx, prisma },
       canManageGateway: gatewayManageDecision.success,
     });
 

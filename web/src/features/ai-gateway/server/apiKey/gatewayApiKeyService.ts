@@ -8,12 +8,8 @@ import { Prisma, type PrismaClient } from "@langfuse/shared/src/db";
 import {
   getGatewayApiKeysLastUsedAtFromEvents,
   invalidateCachedApiKeys,
-  withTransaction,
 } from "@langfuse/shared/src/server";
-import {
-  createApiKey,
-  deleteApiKey,
-} from "@langfuse/shared/src/server/auth/apiKeys";
+import { createApiKey } from "@langfuse/shared/src/server/auth/apiKeys";
 import {
   OrganizationId,
   type OrganizationScope,
@@ -24,6 +20,7 @@ import type { Cluster, Redis } from "ioredis";
 
 import { env } from "@/src/env.mjs";
 import { auditLog } from "@/src/features/audit-logs/auditLog";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 import type { GatewayMetadata } from "@/src/features/ai-gateway/server/provider/registry";
 import type { OrgAuthedContext } from "@/src/server/api/trpc";
 import { invalidateGatewayResolveCacheForApiKey } from "@/src/features/ai-gateway/server/resolve/gatewayResolveCache";
@@ -212,26 +209,10 @@ export class GatewayApiKeyService {
     if (!association) {
       throw new LangfuseNotFoundError("Gateway key not found");
     }
-    const deleted = await withTransaction(this.prisma, async (tx) => {
-      const deletedApiKey = await deleteApiKey(tx, {
-        id: params.apiKeyId,
-        orgId: params.organizationId,
-        userId: params.ownerUserId,
-      });
-      if (deletedApiKey) {
-        await auditLog(
-          {
-            session: params.session,
-            resourceType: "apiKey",
-            resourceId: deletedApiKey.id,
-            action: "delete",
-            before: deletedApiKey,
-          },
-          tx,
-        );
-      }
-      return deletedApiKey;
-    });
+    const [deleted] = await apiKeyService.revoke(
+      { ...params.session, prisma: this.prisma },
+      { apiKeyId: params.apiKeyId, orgId: params.organizationId },
+    );
     if (!deleted) {
       throw new LangfuseNotFoundError("Gateway API key not found");
     }

@@ -8,7 +8,6 @@ import {
   ProjectDeleteQueue,
   QueueJobs,
 } from "@langfuse/shared/src/server";
-import { deleteApiKeys } from "@langfuse/shared/src/server/auth/apiKeys";
 import { deleteProjectMemberships } from "@langfuse/shared/memberships";
 import { OrganizationId, ProjectId } from "@langfuse/shared/rbac";
 import {
@@ -23,12 +22,15 @@ import {
   type AuditLogActor,
 } from "@/src/features/audit-logs/auditLog";
 import type { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 import { emitChbProjectEvent } from "@/src/ee/features/billing/server/chb/chbProjectEvents";
 
 type DeleteProjectParams = {
   organizationId: string;
   projectId: string;
   actor: AuditLogActor;
+  /** The authenticated caller, whom the project's revoked api keys are audited as. */
+  context: Parameters<typeof apiKeyService.revoke>[0];
   /** Whether the actor holds `gateway:manage`, required to delete the gateway's ingestion project. */
   canManageGateway: boolean;
 };
@@ -169,21 +171,10 @@ export class ProjectService {
             "Deleting the AI Gateway ingestion project requires the gateway:manage permission.",
           );
         }
-        const deletedApiKeys = await deleteApiKeys(tx, {
-          projectId: params.projectId,
-        });
-        for (const apiKey of deletedApiKeys) {
-          await auditLog(
-            {
-              ...params.actor,
-              resourceType: "apiKey",
-              resourceId: apiKey.id,
-              action: "delete",
-              before: apiKey,
-            },
-            tx,
-          );
-        }
+        const deletedApiKeys = await apiKeyService.revoke(
+          { ...params.context, prisma: tx },
+          { projectId: params.projectId },
+        );
         const project = await tx.project.update({
           where: { id: params.projectId, orgId: params.organizationId },
           data: { deletedAt: new Date() },

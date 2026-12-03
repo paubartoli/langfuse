@@ -12,10 +12,11 @@ import {
   logger,
   withSerializableRetry,
 } from "@langfuse/shared/src/server";
-import { deleteApiKeys } from "@langfuse/shared/src/server/auth/apiKeys";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 import { evictUserAccessCaches } from "@/src/features/rbac/server/evictUserAccessCaches";
 import {
   isBaseError,
+  InternalServerError,
   LangfuseConflictError,
   hasEntitlementBasedOnPlan,
 } from "@langfuse/shared";
@@ -284,24 +285,15 @@ async function deprovisionOrReject(
         from: membership.role,
       });
       await deleteOrgMembership(tx, { orgId, userId });
-      const revokedKeys = await deleteApiKeys(tx, {
-        orgId,
-        userId,
-      });
-      for (const apiKey of revokedKeys) {
-        await auditLog(
-          {
-            orgId,
-            apiKeyId,
-            resourceType: "apiKey",
-            resourceId: apiKey.id,
-            action: "delete",
-            before: apiKey,
-            after: { reason: "user_unbound", userId },
-          },
-          tx,
+      if (!ctx) {
+        throw new InternalServerError(
+          "Revoking a member's API keys requires API_AUTH_MIGRATION=shadow or enforce",
         );
       }
+      const revokedKeys = await apiKeyService.revoke(
+        { ...ctx, prisma: tx },
+        { memberUserId: userId, orgId },
+      );
       await deleteSessionViewsWithoutProjectAccess(tx, { userId, orgId });
       return { result: "deleted" as const, membership, revokedKeys };
     });

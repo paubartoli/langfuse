@@ -65,6 +65,7 @@ import { gatewayApiFormats } from "@/src/features/ai-gateway/server/provider/reg
 import { createInnerTRPCContext } from "@/src/server/api/trpc";
 import { env } from "@/src/env.mjs";
 import { handleDeleteProject } from "@/src/ee/features/admin-api/server/projects/projectById";
+import { adminContext } from "@/src/features/auth/policy/contextResolver";
 import { handleDeleteOrganization } from "@/src/ee/features/admin-api/server/organizations/organizationById";
 import {
   createRedisTestClient,
@@ -422,10 +423,13 @@ describe("API-key cache invalidation on project/org lifecycle", () => {
     });
 
     const res = makeRes();
-    await handleDeleteProject({} as any, res, projectId, {
-      orgId,
-      apiKeyId: "ADMIN_KEY",
-    } as any);
+    await handleDeleteProject(
+      {} as any,
+      res,
+      projectId,
+      { orgId, apiKeyId: "ADMIN_KEY" } as any,
+      adminContext(),
+    );
 
     expect(res.statusCode).toBe(202);
     expect(await survivingKeys(keys)).toEqual([]);

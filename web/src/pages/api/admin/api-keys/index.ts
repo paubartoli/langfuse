@@ -7,9 +7,9 @@ import {
   logger,
   redis,
 } from "@langfuse/shared/src/server";
-import { deleteApiKeys } from "@langfuse/shared/src/server/auth/apiKeys";
 import { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
-import { auditLog } from "@/src/features/audit-logs/auditLog";
+import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
+import { adminContext } from "@/src/features/auth/policy/contextResolver";
 import { AdminApiAuthService } from "@/src/ee/features/admin-api/server/adminApiAuth";
 /* 
 This API route is used by Langfuse Cloud to delete API keys for a project.
@@ -124,27 +124,12 @@ export default async function handler(
 async function deleteProjectApiKeys(projectIds: string[]) {
   return prisma.$transaction(
     async (tx) => {
-      const projects = await tx.project.findMany({
-        where: { id: { in: projectIds } },
-        select: { id: true, orgId: true },
-      });
       const deletedApiKeys = [];
-      for (const project of projects) {
-        const apiKeys = await deleteApiKeys(tx, { projectId: project.id });
-        for (const apiKey of apiKeys) {
-          await auditLog(
-            {
-              apiKeyId: "ADMIN_API_KEY",
-              orgId: project.orgId,
-              projectId: project.id,
-              resourceType: "apiKey",
-              resourceId: apiKey.id,
-              action: "delete",
-              before: apiKey,
-            },
-            tx,
-          );
-        }
+      for (const projectId of projectIds) {
+        const apiKeys = await apiKeyService.revoke(
+          { ...adminContext(), prisma: tx },
+          { projectId },
+        );
         deletedApiKeys.push(...apiKeys);
       }
       return deletedApiKeys;
