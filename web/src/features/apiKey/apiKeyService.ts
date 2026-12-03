@@ -103,6 +103,7 @@ function deletionReason(params: DeleteApiKeyParams) {
 
 /** DeleteApiKeyParams names one key, a project's keys, or a user's keys in one or every organization */
 type DeleteApiKeyParams =
+  // the owner keeps a delete by id inside the project or organization the caller was authorized for
   | { apiKeyId: string; projectId: string }
   | { apiKeyId: string; orgId: string }
   | { projectId: string }
