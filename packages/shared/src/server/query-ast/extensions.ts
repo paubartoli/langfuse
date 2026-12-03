@@ -304,9 +304,9 @@ export function count(): ChExpression<number> {
  * ClickHouse `medianExact(expression)`. NULL when every value is NULL; over
  * no rows a float median is NaN, which JSON sends as `null`.
  */
-export function medianExact<T extends number | null>(
-  expression: Expression<T>,
-): ChExpression<T | null> {
+export function medianExact(
+  expression: Expression<number | null>,
+): ChExpression<number | null> {
   return aggregate("medianExact", [expression]);
 }
 
