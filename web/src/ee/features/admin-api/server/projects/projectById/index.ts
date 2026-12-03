@@ -139,7 +139,7 @@ export async function handleDeleteProject(
       organizationId: scope.orgId,
       projectId,
       actor: { apiKeyId: scope.apiKeyId, orgId: scope.orgId, projectId },
-      context: { ...ctx, prisma },
+      context: ctx,
       canManageGateway: gatewayManageDecision.success,
     });
 

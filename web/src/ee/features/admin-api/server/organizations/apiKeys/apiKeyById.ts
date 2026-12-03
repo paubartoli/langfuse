@@ -1,5 +1,4 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
-import { prisma } from "@langfuse/shared/src/db";
 import { invalidateCachedApiKeys, logger } from "@langfuse/shared/src/server";
 import { z } from "zod";
 
@@ -26,10 +25,10 @@ export async function handleDeleteApiKey(
   organizationId: string,
   apiKeyId: string,
 ) {
-  const [deleted] = await apiKeyService.revoke(
-    { ...adminContext(), prisma },
-    { apiKeyId, orgId: organizationId },
-  );
+  const [deleted] = await apiKeyService.revoke(adminContext(), {
+    apiKeyId,
+    orgId: organizationId,
+  });
 
   if (!deleted) {
     return res.status(404).json({ error: "API key not found" });

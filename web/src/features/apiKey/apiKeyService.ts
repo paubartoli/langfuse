@@ -1,6 +1,10 @@
 import { type Session } from "next-auth";
 
-import { type Prisma, type PrismaClient } from "@langfuse/shared/src/db";
+import {
+  prisma,
+  type Prisma,
+  type PrismaClient,
+} from "@langfuse/shared/src/db";
 import { withTransaction } from "@langfuse/shared/src/server";
 import {
   deleteApiKey,
@@ -23,7 +27,7 @@ export const apiKeyService = {
     ctx: ServerContext,
     revoked: RevokedApiKeys,
   ): Promise<DeletedApiKey[]> {
-    return withTransaction(ctx.prisma, async (tx) => {
+    return withTransaction(ctx.prisma ?? prisma, async (tx) => {
       const apiKeys = await deleteRevokedApiKeys(tx, revoked);
       for (const apiKey of apiKeys) {
         const orgId = apiKey.orgId ?? apiKey.project?.orgId;
@@ -112,8 +116,8 @@ type SessionContext = { user: NonNullable<Session["user"]> } & Pick<
   "policies"
 >;
 
-/** PrismaContext is the client or transaction the service writes through */
-type PrismaContext = { prisma: Prisma.TransactionClient | PrismaClient };
+/** PrismaContext is the client or transaction the service writes through, the default client when unset */
+type PrismaContext = { prisma?: Prisma.TransactionClient | PrismaClient };
 
 /** ServerContext is the authenticated caller of the service */
 type ServerContext = (SessionContext | AuthorizationContext) & PrismaContext;

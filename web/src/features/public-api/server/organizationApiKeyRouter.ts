@@ -212,10 +212,10 @@ export const organizationApiKeysRouter = createTRPCRouter({
         organizationId: input.orgId,
         scope: "organization:CRUD_apiKeys",
       });
-      const [deleted] = await apiKeyService.revoke(
-        { ...ctx.session, prisma: ctx.prisma },
-        { apiKeyId: input.id, orgId: input.orgId },
-      );
+      const [deleted] = await apiKeyService.revoke(ctx.session, {
+        apiKeyId: input.id,
+        orgId: input.orgId,
+      });
 
       if (!deleted) {
         throw new LangfuseNotFoundError("API key not found");
