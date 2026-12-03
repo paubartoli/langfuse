@@ -2,7 +2,7 @@
 import Header from "@/src/components/layouts/header";
 import { Button } from "@/src/components/ui/button";
 import { DisabledActionTooltip } from "@/src/components/design-system/DisabledActionTooltip/DisabledActionTooltip";
-import { InfoTooltip } from "@/src/components/ui/InfoTooltip/InfoTooltip";
+import { InfoHint } from "@/src/components/design-system/InfoHint/InfoHint";
 import { ConnectedMembershipInvitesSettingsTable } from "@/src/features/rbac/components/MembershipInvitesSettingsTable/ConnectedMembershipInvitesSettingsTable";
 import { ConnectedMembersSettingsTable } from "@/src/features/rbac/components/MembersSettingsTable/ConnectedMembersSettingsTable";
 import { useHasOrganizationAccess } from "@/src/features/rbac/utils/checkOrganizationAccess";
@@ -16,7 +16,6 @@ import { OrganizationUsageBreakdown } from "@/src/features/organization-usage/co
 import { useHasEntitlement, usePlan } from "@/src/features/entitlements/hooks";
 import { SSOSettings } from "@/src/ee/features/sso-settings/components/SSOSettings";
 import { GroupsSettings } from "@/src/features/groups/components/GroupsSettings";
-import { useIsGroupsUiEnabled } from "@/src/features/groups/hooks/useIsGroupsUiEnabled";
 import { type CloudConfigSchema, isCloudPlan } from "@langfuse/shared";
 import { Building2 } from "@langfuse/icons";
 import { useQueryProjectOrOrganization } from "@/src/features/projects/hooks";
@@ -55,8 +54,7 @@ export function useOrganizationSettingsPages(): OrganizationSettingsPage[] {
     organizationId: organization?.id,
     scope: "groups:read",
   });
-  const isGroupsUiEnabled = useIsGroupsUiEnabled();
-  const showGroups = isGroupsUiEnabled && canReadGroups;
+  const showGroups = canReadGroups;
   const hasAuditLogsEntitlement = useHasEntitlement("audit-logs");
   const canReadSettings = useHasOrganizationAccess({
     organizationId: organization?.id,
@@ -249,10 +247,10 @@ const getOrganizationSettingsPages = ({
           toolbarContent={
             <div className="flex items-center gap-1">
               <Header title="Organization LLM Connections" className="mb-0!" />
-              <InfoTooltip label="About organization connections">
-                Connections are available to all current and future projects.
-                Project connections with the same provider take precedence.
-              </InfoTooltip>
+              <InfoHint
+                label="About organization connections"
+                content="Connections are available to all current and future projects. Project connections with the same provider take precedence."
+              />
             </div>
           }
           emptyState={

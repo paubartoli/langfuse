@@ -43,6 +43,8 @@ export class GatewayApiKeyService {
     organizationId: string;
     ownerUserId?: string;
     searchQuery?: string;
+    userIds?: string[];
+    groupIds?: string[];
     orderBy?: OrderByState;
     page: number;
     limit: number;
