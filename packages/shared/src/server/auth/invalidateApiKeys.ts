@@ -17,8 +17,11 @@ import {
 import { createShaHash } from "./apiKeys";
 import { gatewayApiFormats } from "../../features/ai-gateway/constants";
 
-/** invalidatedApiKeyMarkerTtlSeconds outlasts any in-flight request that read a key before it was invalidated, and the longest transaction that revokes keys */
-const invalidatedApiKeyMarkerTtlSeconds = 60;
+/** invalidatedApiKeyMarkerTtlSeconds outlasts any in-flight request that read a key before it was invalidated */
+const invalidatedApiKeyMarkerTtlSeconds = 5;
+
+/** inTransactionMarkerTtlSeconds also outlasts the transaction a role change invalidates in, which commits after the marker is written */
+const inTransactionMarkerTtlSeconds = 30;
 
 /** cacheKeysForRows includes legacy and versioned credential entries. */
 function cacheKeysForRows(apiKeys: CachedApiKeyIdentity[]): string[] {
@@ -45,6 +48,7 @@ export async function invalidateCachedApiKeys(
   apiKeys: CachedApiKeyIdentity[],
   identifier: string,
   redisClient: Redis | Cluster | null = redis,
+  markerTtlSeconds = invalidatedApiKeyMarkerTtlSeconds,
 ) {
   const keysToInvalidate = [
     ...cacheKeysForRows(apiKeys),
@@ -61,7 +65,7 @@ export async function invalidateCachedApiKeys(
   // each key may sit in a different cluster slot, so the writes stay separate
   const results = await Promise.allSettled(
     keysToInvalidate.map((key) =>
-      redisClient.set(key, marker, "EX", invalidatedApiKeyMarkerTtlSeconds),
+      redisClient.set(key, marker, "EX", markerTtlSeconds),
     ),
   );
   const failure = results.find((result) => result.status === "rejected");
@@ -82,7 +86,7 @@ export async function invalidateCachedApiKeys(
     // DEL frees memory, so the marker may fit now
     await Promise.allSettled(
       unmarkedKeys.map((key) =>
-        redisClient.set(key, marker, "EX", invalidatedApiKeyMarkerTtlSeconds),
+        redisClient.set(key, marker, "EX", markerTtlSeconds),
       ),
     );
   } catch (error) {
@@ -118,6 +122,7 @@ export async function invalidateCachedUserApiKeys(
     apiKeys,
     `users ${userIds.join(", ")}`,
     redisClient,
+    inTransactionMarkerTtlSeconds,
   );
 }
 

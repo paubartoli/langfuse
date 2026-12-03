@@ -16,6 +16,7 @@ import { assertValidOrgOwnershipChange } from "@/src/features/rbac/server/owners
 import { Role } from "@langfuse/shared";
 import { OrganizationId } from "@langfuse/shared/rbac";
 import { prisma } from "@langfuse/shared/src/db";
+import { withTransaction } from "@langfuse/shared/src/server";
 import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
 
 // Schema for request body validation
@@ -163,7 +164,7 @@ export async function handleDeleteMembership(
     });
   }
 
-  const deleted = await prisma.$transaction(async (tx) => {
+  const deleted = await withTransaction(prisma, async (tx) => {
     const before = await tx.organizationMembership.findUnique({
       where: { orgId_userId: { orgId, userId: validatedBody.data.userId } },
     });

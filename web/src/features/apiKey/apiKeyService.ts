@@ -6,6 +6,7 @@ import {
   type PrismaClient,
 } from "@langfuse/shared/src/db";
 import {
+  afterCommit,
   invalidateCachedApiKeys,
   withTransaction,
 } from "@langfuse/shared/src/server";
@@ -25,13 +26,14 @@ const adminApiKeyId = "ADMIN_API_KEY";
 
 /** apiKeyService revokes api keys on behalf of an authenticated caller */
 export const apiKeyService = {
-  /** revoke deletes the revoked api keys, audits each delete as the caller, and invalidates their cache entries */
+  /** revoke deletes the revoked api keys, audits each delete as the caller, and invalidates their cache entries once the deletes commit */
   async revoke(
     ctx: ServerContext,
     revoked: RevokedApiKeys,
   ): Promise<DeletedApiKey[]> {
-    const apiKeys = await withTransaction(ctx.prisma ?? prisma, async (tx) => {
+    return withTransaction(ctx.prisma ?? prisma, async (tx) => {
       const apiKeys = await deleteRevokedApiKeys(tx, revoked);
+      afterCommit(tx, () => invalidateRevokedApiKeys(apiKeys));
       for (const apiKey of apiKeys) {
         const orgId = apiKey.orgId ?? apiKey.project?.orgId;
         if (!orgId) continue;
@@ -52,14 +54,6 @@ export const apiKeyService = {
       }
       return apiKeys;
     });
-    // inside a caller's transaction this runs before its commit, which the marker outlasts
-    if (apiKeys.length > 0) {
-      await invalidateCachedApiKeys(
-        apiKeys,
-        `keys ${apiKeys.map(({ id }) => id).join(", ")}`,
-      );
-    }
-    return apiKeys;
   },
 };
 
@@ -85,6 +79,15 @@ async function deleteRevokedApiKeys(
     });
   }
   return deleteApiKeys(tx, revoked);
+}
+
+/** invalidateRevokedApiKeys marks the revoked keys' cache entries invalidated */
+async function invalidateRevokedApiKeys(apiKeys: DeletedApiKey[]) {
+  if (apiKeys.length === 0) return;
+  await invalidateCachedApiKeys(
+    apiKeys,
+    `keys ${apiKeys.map(({ id }) => id).join(", ")}`,
+  );
 }
 
 /** auditActor names the caller in the organization and project of one revoked key */

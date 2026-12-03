@@ -23,6 +23,7 @@ import {
 } from "@/src/features/feature-flags/utils";
 import { advanceSessionsExpiredAtForUser } from "@/src/features/auth/lib/sessionExpiration";
 import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
+import { withTransaction } from "@langfuse/shared/src/server";
 
 // Deleting a user fires a foreign-key action on every table that references
 // users, and many of those columns are unindexed, so the delete scans those
@@ -206,7 +207,8 @@ export const userAccountRouter = createTRPCRouter({
 
     // Wrap check and delete in a serializable transaction to prevent race conditions
     // when organization owners are removed concurrently
-    const { sfdcRemovals } = await ctx.prisma.$transaction(
+    const { sfdcRemovals } = await withTransaction(
+      ctx.prisma,
       async (tx) => {
         // Verify user can be deleted
         const { canDelete } = await checkUserCanBeDeleted(userId, tx);

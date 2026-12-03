@@ -7,6 +7,7 @@ import {
   DefaultEvalModelService,
   ProjectDeleteQueue,
   QueueJobs,
+  withTransaction,
 } from "@langfuse/shared/src/server";
 import { deleteProjectMemberships } from "@langfuse/shared/memberships";
 import { OrganizationId, ProjectId } from "@langfuse/shared/rbac";
@@ -154,7 +155,8 @@ export class ProjectService {
   }
 
   private async softDeleteAndUnlinkGateway(params: DeleteProjectParams) {
-    const { project, clearedGateway } = await this.prisma.$transaction(
+    const { project, clearedGateway } = await withTransaction(
+      this.prisma,
       async (tx) => {
         const clearedGateway = await new GatewayConfigService(
           tx,

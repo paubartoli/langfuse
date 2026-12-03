@@ -23,6 +23,7 @@ import {
   getUserProjectRolesCount,
   escapeSqlLikePattern,
   invalidateCachedUserApiKeys,
+  withTransaction,
 } from "@langfuse/shared/src/server";
 import { env } from "@/src/env.mjs";
 import { getSfdcService } from "@/src/ee/features/sfdc-sync/server/sfdcService";
@@ -138,7 +139,7 @@ export const membersRouter = createTRPCRouter({
           message: "You do not have access to delete organization members",
         });
 
-      const deleted = await ctx.prisma.$transaction(async (tx) => {
+      const deleted = await withTransaction(ctx.prisma, async (tx) => {
         await assertValidOrgOwnershipChange({
           tx,
           session: ctx.session,

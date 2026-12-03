@@ -26,7 +26,7 @@ import {
 const CACHE_PREFIX = "ai-gateway:resolve";
 
 /** invalidatedEntryTtlSeconds outlasts any in-flight resolve that read a key before it was invalidated */
-const invalidatedEntryTtlSeconds = 30;
+const invalidatedEntryTtlSeconds = 5;
 
 /**
  * Marker for a secret key that no gateway API key matches. Cached like a hit so

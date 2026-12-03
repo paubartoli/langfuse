@@ -5,6 +5,7 @@ import {
   invalidateAllCachedApiKeys,
   logger,
   redis,
+  withTransaction,
 } from "@langfuse/shared/src/server";
 import { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
 import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
@@ -117,7 +118,8 @@ export default async function handler(
 
 /** deleteProjectApiKeys deletes every key of the projects and records one audit entry per key */
 async function deleteProjectApiKeys(projectIds: string[]) {
-  await prisma.$transaction(
+  await withTransaction(
+    prisma,
     async (tx) => {
       for (const projectId of projectIds) {
         await apiKeyService.revoke(
