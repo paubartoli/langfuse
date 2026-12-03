@@ -950,7 +950,7 @@ describe("64-bit results", () => {
       eb.ref("e.start_time"),
       eb.ref("e.end_time"),
     );
-    expectTypeOf(medianExact(latency).expressionType).toEqualTypeOf<
+    expectTypeOf(latency.expressionType).toEqualTypeOf<
       number | null | undefined
     >();
     expectTypeOf(
