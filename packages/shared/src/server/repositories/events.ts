@@ -4459,7 +4459,9 @@ export const getGatewaySpendSinceFromEvents = async (params: {
           )
           .select((eb) => [
             aliasRef<string>("subject_id").as("subject_id"),
-            eb.fn<string>("toString", [sum(eb.ref("e.total_cost"))]).as("spend"),
+            eb
+              .fn<string>("toString", [sum(eb.ref("e.total_cost"))])
+              .as("spend"),
           ])
           .where("e.start_time", ">=", earliest)
           .where("e.service_name", "=", literal(AI_GATEWAY_SERVICE_NAME))
