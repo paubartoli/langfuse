@@ -57,25 +57,10 @@ import {
 } from "./events-field-sets";
 
 /** A session aggregate a result row can hold. */
-export type SessionEventsField =
-  | "session_id"
-  | "max_timestamp"
-  | "min_timestamp"
-  | "trace_ids"
-  | "user_ids"
-  | "trace_count"
-  | "trace_tags"
-  | "environment"
-  | "total_observations"
-  | "duration"
-  | "session_usage_details"
-  | "session_cost_details"
-  | "session_input_cost"
-  | "session_output_cost"
-  | "session_total_cost"
-  | "session_input_usage"
-  | "session_output_usage"
-  | "session_total_usage";
+export type SessionEventsField = Exclude<
+  keyof ReturnType<typeof sessionAggregationSelectMap>,
+  SessionFilterField
+>;
 
 /** One row of the session aggregation over every field, on the wire. */
 export type SessionEventsMetricsRow = WireRow<
@@ -97,8 +82,6 @@ type SessionFilterField =
   | "tool_calls_count"
   | "metadata_names"
   | "metadata_values";
-
-type SessionAggregationField = SessionEventsField | SessionFilterField;
 
 type EventsDb = { e: ClickHouseDatabase["events"] };
 type EventsRow = ClickHouseDatabase["events"];
@@ -473,7 +456,7 @@ function sessionAggregationSelectMap(eb: EventsExpressionBuilder) {
       sumMap(eb.ref("e.usage_details")),
       literal("total"),
     ).as("session_total_usage"),
-  } satisfies Record<SessionAggregationField, EventsSelection>;
+  } satisfies Record<string, EventsSelection>;
 }
 
 /** Orders a session's events by start, then write time, then span id. */
