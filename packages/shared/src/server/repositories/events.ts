@@ -885,7 +885,7 @@ export const getObservationMetricsForPromptsFromEvents = async (
     medianInputUsage: Number(row.median_input_usage),
     medianOutputUsage: Number(row.median_output_usage),
     medianTotalCost: Number(row.median_total_cost),
-    medianLatencyMs: Number(row.median_latency_ms),
+    medianLatencyMs: row.median_latency_ms,
   }));
 };
 
