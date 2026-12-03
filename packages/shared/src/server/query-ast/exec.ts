@@ -1,6 +1,7 @@
 import { type Compilable } from "kysely";
 
 import {
+  // eslint-disable-next-line @repo/no-restricted-clickhouse-imports -- shared query-AST executor: compiles the AST, then runs it through queryClickhouse
   queryClickhouse,
   type ClickhouseQueryOpts,
 } from "../repositories/clickhouse";
