@@ -4,6 +4,8 @@ import type {
   ExpressionBuilder,
   SelectCallback,
   SelectExpression,
+  SelectQueryBuilder,
+  Selection,
 } from "kysely";
 
 import { renderClickhouseSelections } from "../query-ast/compile";
@@ -47,35 +49,46 @@ import {
   uniqIf,
 } from "../query-ast/extensions";
 import type { ClickHouseDatabase } from "../query-ast/schema";
+import type { WireRow } from "../query-ast/wireRow";
 import {
   orderedFieldKeys,
   type EventsFieldKey,
   type FieldSetFieldKey,
 } from "./events-field-sets";
 
-/** One row of the session aggregation (`sessionAggregationSelects`). */
-export type SessionEventsMetricsRow = {
-  session_id: string;
-  max_timestamp: string;
-  min_timestamp: string;
-  trace_ids: string[];
-  user_ids: string[];
-  trace_count: number;
-  trace_tags: string[];
-  environment?: string;
-  total_observations: number;
-  duration: number;
-  session_usage_details: Record<string, number>;
-  session_cost_details: Record<string, number>;
-  session_input_cost: string;
-  session_output_cost: string;
-  session_total_cost: string;
-  session_input_usage: string;
-  session_output_usage: string;
-  session_total_usage: string;
-};
+/** A session aggregate a result row can hold. */
+export type SessionEventsField =
+  | "session_id"
+  | "max_timestamp"
+  | "min_timestamp"
+  | "trace_ids"
+  | "user_ids"
+  | "trace_count"
+  | "trace_tags"
+  | "environment"
+  | "total_observations"
+  | "duration"
+  | "session_usage_details"
+  | "session_cost_details"
+  | "session_input_cost"
+  | "session_output_cost"
+  | "session_total_cost"
+  | "session_input_usage"
+  | "session_output_usage"
+  | "session_total_usage";
 
-export type SessionEventsField = keyof SessionEventsMetricsRow;
+/** One row of the session aggregation over every field, on the wire. */
+export type SessionEventsMetricsRow = WireRow<
+  SelectQueryBuilder<
+    EventsDb,
+    "e",
+    Selection<
+      EventsDb,
+      "e",
+      ReturnType<typeof sessionAggregationSelectMap>[SessionEventsField]
+    >
+  >
+>;
 
 /** Session aggregates that only filters and sorts read, never a result row. */
 type SessionFilterField =
