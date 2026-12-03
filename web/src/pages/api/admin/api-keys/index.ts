@@ -140,10 +140,7 @@ async function deleteProjectApiKeys(projectIds: string[]) {
               resourceType: "apiKey",
               resourceId: apiKey.id,
               action: "delete",
-              before: {
-                metadata: apiKey.gatewayAssociation?.metadata,
-                apiKey: apiKey,
-              },
+              before: apiKey,
             },
             tx,
           );

@@ -1246,7 +1246,9 @@ describe("membersRouter - gateway key revocation", () => {
     const audit = await prisma.auditLog.findFirstOrThrow({
       where: { resourceType: "apiKey", resourceId: key.id, action: "delete" },
     });
-    expect(JSON.parse(audit.before!).metadata).toEqual({ team: "search" });
+    expect(JSON.parse(audit.before!).gatewayAssociation.metadata).toEqual({
+      team: "search",
+    });
   });
 
   it.each([Role.MEMBER, Role.VIEWER, Role.NONE])(

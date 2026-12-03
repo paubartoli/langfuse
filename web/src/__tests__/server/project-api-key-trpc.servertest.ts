@@ -383,7 +383,7 @@ describe("project API keys trpc", () => {
       const audit = await prisma.auditLog.findFirstOrThrow({
         where: { resourceType: "apiKey", resourceId: key.id, action: "delete" },
       });
-      const { apiKey } = JSON.parse(audit.before!);
+      const apiKey = JSON.parse(audit.before!);
       expect(apiKey.fastHashedSecretKey).toBe(fastHashedSecretKey);
       expect(apiKey).not.toHaveProperty("hashedSecretKey");
     });

@@ -162,10 +162,7 @@ export const membersRouter = createTRPCRouter({
                 resourceType: "apiKey",
                 resourceId: apiKey.id,
                 action: "delete",
-                before: {
-                  metadata: apiKey.gatewayAssociation?.metadata,
-                  apiKey,
-                },
+                before: apiKey,
                 after: { reason: "user_unbound", userId: orgMembership.userId },
               },
               tx,

@@ -41,10 +41,7 @@ export async function handleDeleteApiKey(
           resourceType: "apiKey",
           resourceId: deletedApiKey.id,
           action: "delete",
-          before: {
-            metadata: deletedApiKey.gatewayAssociation?.metadata,
-            apiKey: deletedApiKey,
-          },
+          before: deletedApiKey,
           orgId: organizationId,
           orgRole: "ADMIN",
           apiKeyId: "ADMIN_KEY",

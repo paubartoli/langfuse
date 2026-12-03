@@ -225,10 +225,7 @@ export class GatewayApiKeyService {
             resourceType: "apiKey",
             resourceId: deletedApiKey.id,
             action: "delete",
-            before: {
-              metadata: deletedApiKey.gatewayAssociation?.metadata,
-              apiKey: deletedApiKey,
-            },
+            before: deletedApiKey,
           },
           tx,
         );

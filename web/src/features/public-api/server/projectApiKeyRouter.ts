@@ -184,10 +184,7 @@ export const projectApiKeysRouter = createTRPCRouter({
               resourceType: "apiKey",
               resourceId: deletedApiKey.id,
               action: "delete",
-              before: {
-                metadata: deletedApiKey.gatewayAssociation?.metadata,
-                apiKey: deletedApiKey,
-              },
+              before: deletedApiKey,
             },
             tx,
           );
