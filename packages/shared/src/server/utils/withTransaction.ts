@@ -12,7 +12,7 @@ export async function withTransaction<T>(
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
   options?: TransactionOptions,
 ): Promise<T> {
-  if ("$transaction" in client) return openTransaction(client, fn, options);
+  if ("$transaction" in client) return newTransaction(client, fn, options);
   return fn(client);
 }
 
@@ -30,8 +30,8 @@ export function afterCommit(
   hooks.push(hook);
 }
 
-/** openTransaction runs fn in a new transaction, then its after-commit hooks in order once it commits */
-async function openTransaction<T>(
+/** newTransaction runs fn in a new transaction, then its after-commit hooks in order once it commits */
+async function newTransaction<T>(
   client: PrismaClient,
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
   options?: TransactionOptions,
