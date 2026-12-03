@@ -79,6 +79,12 @@ export async function invalidateCachedApiKeys(
   );
   try {
     await safeMultiDel(redisClient, unmarkedKeys);
+    // DEL frees memory, so the marker may fit now
+    await Promise.allSettled(
+      unmarkedKeys.map((key) =>
+        redisClient.set(key, marker, "EX", invalidatedApiKeyMarkerTtlSeconds),
+      ),
+    );
   } catch (error) {
     logger.error(`Failed to invalidate API keys in redis for ${identifier}`, {
       error,

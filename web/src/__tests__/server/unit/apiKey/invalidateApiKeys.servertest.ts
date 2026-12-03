@@ -66,22 +66,29 @@ describe("invalidateCachedApiKeys clears both cache namespaces", () => {
     );
   });
 
-  it("deletes the entries a full Redis refuses to mark invalidated", async () => {
+  it("deletes, then marks again, the entries a full Redis refuses to mark invalidated", async () => {
+    const refusedKeys = new Set<string>();
+    const markedKeys: string[] = [];
     const del = vi.fn((..._keys: unknown[]) => Promise.resolve(1));
-    const redis = {
-      set: vi.fn(() =>
-        Promise.reject(
+    const set = vi.fn((key: string) => {
+      if (!refusedKeys.has(key)) {
+        refusedKeys.add(key);
+        return Promise.reject(
           new Error("OOM command not allowed when used memory > 'maxmemory'."),
-        ),
-      ),
-      del,
-    } as unknown as Redis;
+        );
+      }
+      markedKeys.push(key);
+      return Promise.resolve("OK");
+    });
+    const redis = { set, del } as unknown as Redis;
 
     await invalidateCachedApiKeys([apiKey()], "test", redis);
 
     const deletedKeys = del.mock.calls.flat(2);
     expect(deletedKeys).toContain(`${API_KEY_CACHE_KEY_PREFIX}fh1`);
     expect(deletedKeys).toContain(createAuthzContextCacheKey("bearer", "fh1"));
+    expect(markedKeys).toContain(`${API_KEY_CACHE_KEY_PREFIX}fh1`);
+    expect(markedKeys).toContain(createAuthzContextCacheKey("bearer", "fh1"));
   });
 
   it("covers a public-key-only row that never got a fast hash", async () => {

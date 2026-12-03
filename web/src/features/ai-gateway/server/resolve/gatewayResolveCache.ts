@@ -235,10 +235,15 @@ export class GatewayResolveCache {
         ),
       );
       // a full Redis refuses SET but still accepts DEL
-      await Promise.all(
-        keys
-          .filter((_, index) => results[index].status === "rejected")
-          .map((key) => this.redis!.del(key)),
+      const unmarkedKeys = keys.filter(
+        (_, index) => results[index].status === "rejected",
+      );
+      await Promise.all(unmarkedKeys.map((key) => this.redis!.del(key)));
+      // DEL frees memory, so the marker may fit now
+      await Promise.allSettled(
+        unmarkedKeys.map((key) =>
+          this.redis!.set(key, marker, "EX", invalidatedEntryTtlSeconds),
+        ),
       );
     } catch (error) {
       logger.error("Error invalidating gateway resolve cache", error);
