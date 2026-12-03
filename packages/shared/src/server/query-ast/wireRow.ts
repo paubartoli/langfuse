@@ -17,14 +17,20 @@ import { type Compilable, type InferResult } from "kysely";
  *   → { id: string; completion_start_time: string | null;
  *       usage_details: Record<string, number> }
  *
- * What the type rests on, and what it does not model:
- * - the registry matches the DDL (`query-ast-registry-ddl.servertest.ts`),
- *   and each `eb.fn<T>` / `sql<T>` declares the right `T`;
- * - a `Float64` NaN or infinity arrives as `null`, an integer above 2^53
- *   loses precision; neither is modelled, as in hand-written row types;
- * - a left-joined column is typed `| null`, but under `join_use_nulls = 0`
- *   an unmatched row sends the column's default (`""`, epoch, `[]`);
- * - nothing parses rows at runtime: `queryClickhouse<T>` casts the JSON.
+ * Correct only if (a wrong premise gives a wrong type, no error):
+ * - the registry matches the DDL (`query-ast-registry-ddl.servertest.ts`);
+ * - each `eb.fn<T>` / `sql<T>` declares the right `T`.
+ *
+ * Wire values the type does not model (it says something else):
+ * - a `Float64` NaN or infinity arrives as `null`, typed `| null` only
+ *   where a helper declares it (`avgIf`);
+ * - an integer above 2^53 arrives rounded;
+ * - a left-joined column is typed `| null`, but under the default
+ *   `join_use_nulls = 0` an unmatched row sends the column's default (`""`,
+ *   epoch, `[]`), never `null`.
+ *
+ * Type only: nothing checks rows at runtime, `queryClickhouse<T>` casts the
+ * JSON.
  */
 
 /**
@@ -39,8 +45,10 @@ type WireValue<T> = T extends Date
     : T;
 
 /**
- * Stands in for a row Kysely could not infer. Reading a column fails with
- * "does not exist on type <this name>", so the name carries the fix.
+ * Stands in for a row Kysely could not infer. Reading a column fails `tsc`
+ * with "does not exist on type <this name>", so the name carries the fix.
+ * Compile time only: the query and its rows at runtime are unchanged, and
+ * code that reads no column (`rows.length`) still compiles.
  *
  * Cause, either of:
  * - a `scopedToEvents` helper passed directly, `.select(helper)`. Its
