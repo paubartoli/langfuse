@@ -38,6 +38,7 @@ import {
   multiIf,
   notEmpty,
   nullIf,
+  sum,
   sumMap,
   sumMapValuesWhereKeyContains,
   toBool,
@@ -264,8 +265,15 @@ const latestNonEmptyOf = (
   column: `e.${StringColumn}`,
 ) => latestNonEmpty(eb.ref(column), eb.ref("e.event_ts"));
 
-/** `column` of the trace's root observation. */
-const ofRootSpan = (eb: EventsExpressionBuilder, column: `e.${EventsColumn}`) =>
+/**
+ * `column` of the trace's root observation. Generic in the column, so the
+ * aggregate keeps that column's type (`e.bookmarked` → `boolean`), not the
+ * union of every events column type.
+ */
+const ofRootSpan = <C extends EventsColumn>(
+  eb: EventsExpressionBuilder,
+  column: `e.${C}`,
+) =>
   argMaxIf(
     eb.ref(column),
     eb.ref("e.event_ts"),
@@ -303,7 +311,7 @@ function traceAggregationSelectMap(eb: EventsExpressionBuilder) {
     ).as("metadata"),
     created_at: eb.fn.min("e.created_at").as("created_at"),
     updated_at: eb.fn.max("e.updated_at").as("updated_at"),
-    total_cost: eb.fn.sum("e.total_cost").as("total_cost"),
+    total_cost: sum(eb.ref("e.total_cost")).as("total_cost"),
     latency_milliseconds: ifElse(
       eb(eb.fn.max("e.end_time"), "is", null),
       literal(null),

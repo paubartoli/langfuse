@@ -34,9 +34,11 @@ import {
   arrayJoinElements,
   arrayLength,
   arrayMap,
+  avgIf,
   cityHash64,
   count,
   cube,
+  dateDiff,
   countIf,
   firstMetadataValue,
   grouping,
@@ -58,6 +60,7 @@ import {
   quantile,
   rollup,
   startsWith,
+  sum,
   templateAggregate,
   toDate,
   toFloat64,
@@ -944,7 +947,27 @@ describe("64-bit results", () => {
     >();
   });
 
-  it("types a template count or sum as number and any as its value", () => {
+  it("types a result over a Nullable date as nullable", () => {
+    const latency = dateDiff(
+      "millisecond",
+      eb.ref("e.start_time"),
+      eb.ref("e.end_time"),
+    );
+    expectTypeOf(medianExact(latency).expressionType).toEqualTypeOf<
+      number | null | undefined
+    >();
+    expectTypeOf(
+      avgIf(eb.ref("e.total_cost"), isError).expressionType,
+    ).toEqualTypeOf<number | null | undefined>();
+  });
+
+  it("types sum as its value, a template count or sum as number, any as its value", () => {
+    expectTypeOf(sum(eb.ref("e.total_cost")).expressionType).toEqualTypeOf<
+      number | undefined
+    >();
+    expectTypeOf(sum(eb.ref("e.prompt_version")).expressionType).toEqualTypeOf<
+      number | null | undefined
+    >();
     expectTypeOf(
       templateAggregate("count", eb.ref("e.name")).expressionType,
     ).toEqualTypeOf<number | undefined>();

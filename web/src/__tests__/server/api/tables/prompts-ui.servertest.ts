@@ -569,6 +569,7 @@ describe("UI Prompts Table", () => {
         promptId,
         name: "observation-score",
         value: 1,
+        timestamp: expect.any(Date),
       }),
     ]);
     expect(traceScores).toEqual([
