@@ -51,7 +51,7 @@ describe("invalidateCachedApiKeys clears both cache namespaces", () => {
     const { redis, invalidatedKeys } = markerSpy();
     const key = apiKey({ fastHashedSecretKey: "fh1", publicKey: "pk-lf-1" });
 
-    await invalidateCachedApiKeys([key], "test", redis);
+    await invalidateCachedApiKeys([key], redis);
 
     const keys = invalidatedKeys();
     expect(keys).toContain(`${API_KEY_CACHE_KEY_PREFIX}fh1`);
@@ -82,7 +82,7 @@ describe("invalidateCachedApiKeys clears both cache namespaces", () => {
     });
     const redis = { set, del } as unknown as Redis;
 
-    await invalidateCachedApiKeys([apiKey()], "test", redis);
+    await invalidateCachedApiKeys([apiKey()], redis);
 
     const deletedKeys = del.mock.calls.flat(2);
     expect(deletedKeys).toContain(`${API_KEY_CACHE_KEY_PREFIX}fh1`);
@@ -95,7 +95,7 @@ describe("invalidateCachedApiKeys clears both cache namespaces", () => {
     const { redis, invalidatedKeys } = markerSpy();
     const key = apiKey({ fastHashedSecretKey: null, publicKey: "pk-lf-2" });
 
-    await invalidateCachedApiKeys([key], "test", redis);
+    await invalidateCachedApiKeys([key], redis);
 
     const keys = invalidatedKeys();
     expect(keys).toEqual([

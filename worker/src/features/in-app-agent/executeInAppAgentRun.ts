@@ -104,7 +104,7 @@ async function deleteInAppAgentMcpApiKey(params: {
     isInAppAgentKey: true,
   });
   if (deleted) {
-    await invalidateCachedApiKeys([deleted], `key ${deleted.id}`, redis);
+    await invalidateCachedApiKeys([deleted], redis);
   }
 }
 

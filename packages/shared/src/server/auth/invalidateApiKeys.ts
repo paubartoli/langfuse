@@ -46,7 +46,6 @@ function cacheKeysForRows(apiKeys: CachedApiKeyIdentity[]): string[] {
 /** invalidateCachedApiKeys marks every cached credential and gateway resolve entry of the keys invalidated */
 export async function invalidateCachedApiKeys(
   apiKeys: CachedApiKeyIdentity[],
-  identifier: string,
   redisClient: Redis | Cluster | null = redis,
   markerTtlSeconds = invalidatedApiKeyMarkerTtlSeconds,
 ) {
@@ -60,6 +59,7 @@ export async function invalidateCachedApiKeys(
   }
   if (!redisClient) return;
 
+  const identifier = apiKeys.map(({ publicKey }) => publicKey).join(", ");
   logger.info(`Invalidating API keys in redis for ${identifier}`);
   const marker = JSON.stringify(apiKeyCacheInvalidated);
   // each key may sit in a different cluster slot, so the writes stay separate
@@ -120,7 +120,6 @@ export async function invalidateCachedUserApiKeys(
   });
   await invalidateCachedApiKeys(
     apiKeys,
-    `users ${userIds.join(", ")}`,
     redisClient,
     inTransactionMarkerTtlSeconds,
   );

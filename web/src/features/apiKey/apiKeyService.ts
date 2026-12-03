@@ -71,10 +71,7 @@ async function deleteApiKeyRows(
 /** invalidateDeletedApiKeys marks the deleted keys' cache entries invalidated */
 async function invalidateDeletedApiKeys(apiKeys: DeletedApiKey[]) {
   if (apiKeys.length === 0) return;
-  await invalidateCachedApiKeys(
-    apiKeys,
-    `keys ${apiKeys.map(({ id }) => id).join(", ")}`,
-  );
+  await invalidateCachedApiKeys(apiKeys);
 }
 
 /** auditActor names the caller in the organization and project of one deleted key */

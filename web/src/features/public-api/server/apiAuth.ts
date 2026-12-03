@@ -48,9 +48,8 @@ export class ApiAuthService {
   // - when the plan of the org changes, the plan in the API key cache needs to be updated as well
   async invalidateCachedApiKeys(
     apiKeys: Parameters<typeof invalidateCachedApiKeysShared>[0],
-    identifier: string,
   ) {
-    await invalidateCachedApiKeysShared(apiKeys, identifier, this.redis);
+    await invalidateCachedApiKeysShared(apiKeys, this.redis);
   }
 
   async invalidateCachedOrgApiKeys(orgId: string) {

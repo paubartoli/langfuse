@@ -91,7 +91,6 @@ export default async function handler(
       // then delete from the cache
       await new ApiAuthService(prisma, redis).invalidateCachedApiKeys(
         apiKeysToBeInvalidated,
-        `projects ${body.data.projectIds.join(", ")}`,
       );
 
       logger.info(
