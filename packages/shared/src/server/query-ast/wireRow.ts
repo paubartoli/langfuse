@@ -9,7 +9,8 @@ import { type Compilable, type InferResult } from "kysely";
  * - `DateTime` / `DateTime64` arrive as `YYYY-MM-DD hh:mm:ss[.ffffff]`
  *   strings, also inside arrays, maps, tuples and `Nullable`;
  * - integers, `UInt64` and `count()` included, arrive as numbers
- *   (ClickHouse ≥ 25.8), as the inferred row types them.
+ *   (the shared client pins `output_format_json_quote_64bit_integers = 0`),
+ *   as the inferred row types them.
  *
  * So a wire row is the inferred row with each `Date` replaced by `string`:
  *

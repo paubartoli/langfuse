@@ -239,6 +239,9 @@ export class ClickHouseClientManager {
           level: mapLogLevel(env.LANGFUSE_LOG_LEVEL ?? "info"),
         },
         clickhouse_settings: {
+          // JSON reads return 64-bit integers as numbers, also under a
+          // server `compatibility` pin < 25.8 (which quotes them).
+          output_format_json_quote_64bit_integers: 0,
           // Overwrite async insert settings to tune throughput
           ...(env.CLICKHOUSE_ASYNC_INSERT_MAX_DATA_SIZE
             ? {
