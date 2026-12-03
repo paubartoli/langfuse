@@ -390,7 +390,6 @@ export const getExperimentMetricsFromEvents = async (props: {
     .groupBy(["e.project_id", "e.experiment_id"]);
   const res = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -422,7 +421,6 @@ export const getExperimentsStartTime = async (props: {
   const [row] = await queryClickhouseAst(builder, {
     projectId: props.projectId,
     tags: {
-      projectId: props.projectId,
       route: "experiments.getExperimentsStartTime",
     },
     preferredClickhouseService: "EventsReadOnly",

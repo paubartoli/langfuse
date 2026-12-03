@@ -5,6 +5,7 @@ import {
   queryClickhouse,
   type ClickhouseQueryOpts,
 } from "../repositories/clickhouse";
+import { type ClickHouseQueryTags } from "../clickhouse/queryTags";
 import { compileClickhouseQuery, type ClickhouseCompilable } from "./compile";
 import { type WireRow } from "./wireRow";
 
@@ -15,7 +16,7 @@ import { type WireRow } from "./wireRow";
  * builder.
  *
  * `opts` are the `queryClickhouse` options except `query` and `params`, which
- * come from the compile.
+ * come from the compile. `tags.projectId` is always `projectId`.
  */
 export async function queryClickhouseAst<
   Q extends ClickhouseCompilable & Compilable<unknown>,
@@ -23,9 +24,18 @@ export async function queryClickhouseAst<
   query: Q,
   {
     projectId,
+    tags,
     ...opts
-  }: Omit<ClickhouseQueryOpts, "query" | "params"> & { projectId: string },
+  }: Omit<ClickhouseQueryOpts, "query" | "params" | "tags"> & {
+    projectId: string;
+    tags?: Omit<ClickHouseQueryTags, "projectId">;
+  },
 ): Promise<WireRow<Q>[]> {
   const { sql, params } = compileClickhouseQuery(query, projectId);
-  return queryClickhouse<WireRow<Q>>({ ...opts, query: sql, params });
+  return queryClickhouse<WireRow<Q>>({
+    ...opts,
+    query: sql,
+    params,
+    tags: { ...tags, projectId },
+  });
 }

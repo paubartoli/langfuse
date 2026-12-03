@@ -870,7 +870,6 @@ export const getObservationMetricsForPromptsFromEvents = async (
     .orderBy("e.prompt_version", "desc");
   const rows = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -909,7 +908,6 @@ export const getObservationsWithPromptNameFromEvents = async (
     .groupBy("prompt_name");
   const rows = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -1301,7 +1299,6 @@ async function getObservationByIdFromEventsTableInternal({
 
   return await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService,
   });
 }
@@ -1397,7 +1394,6 @@ export const getObservationIdentityByIdFromEventsTable = async ({
 
   const [record] = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: preferredClickhouseService ?? "EventsReadOnly",
   });
   if (!record) {
@@ -1513,7 +1509,6 @@ export const getTraceByIdFromEventsTable = async ({
 
   const records = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: preferredClickhouseService ?? "EventsReadOnly",
   });
 
@@ -1626,7 +1621,6 @@ export const hasAnyTraceFromEventsTable = async (
 ): Promise<boolean> => {
   const rows = await queryClickhouseAst(hasAnyFromEventsTableQuery("trace"), {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
     clickhouseSettings: {
       max_threads: 1,
@@ -3256,7 +3250,6 @@ export async function getAgentGraphDataFromEventsTable(
 
   return queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 }
@@ -3460,7 +3453,6 @@ export const getObservationsBatchIOFromEventsTable = async <
     .where("e.start_time", "<=", maxTimestamp);
   const results = await queryClickhouseAst(builder, {
     projectId: opts.projectId,
-    tags: { projectId: opts.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -3584,7 +3576,7 @@ export const getObservationIOFieldByteLengthFromEventsTable = async (
   );
   const rows = await queryClickhouseAst(builder, {
     projectId: opts.projectId,
-    tags: { projectId: opts.projectId, route: "observation-io-stream-length" },
+    tags: { route: "observation-io-stream-length" },
     preferredClickhouseService: "EventsReadOnly",
   });
   const first = rows[0];
@@ -3679,7 +3671,6 @@ export const getObservationFullIOForSessionFromEventsTable = async (opts: {
     .limit(literal(1));
   const rows = await queryClickhouseAst(builder, {
     projectId: opts.projectId,
-    tags: { projectId: opts.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -3722,7 +3713,6 @@ export const getObservationsTraceIdsFromEventsTable = async (opts: {
 
   const result = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -3931,7 +3921,6 @@ export const hasAnyUserFromEventsTable = async (
 ): Promise<boolean> => {
   const rows = await queryClickhouseAst(hasAnyFromEventsTableQuery("user"), {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4159,7 +4148,6 @@ export const hasAnySessionFromEventsTable = async (
 ): Promise<boolean> => {
   const rows = await queryClickhouseAst(hasAnyFromEventsTableQuery("session"), {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4193,7 +4181,6 @@ export const getTraceMetadataByIdsFromEvents = async (props: {
 
   return queryClickhouseAst(builder, {
     projectId: props.projectId,
-    tags: { projectId: props.projectId },
     clickhouseConfigs: props.clickhouseConfigs,
     preferredClickhouseService: "EventsReadOnly",
   });
@@ -4505,7 +4492,6 @@ export const getGatewaySpendSinceFromEvents = async (params: {
 
   const rows = await queryClickhouseAst(builder, {
     projectId: params.projectId,
-    tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4544,7 +4530,6 @@ export const getGatewayApiKeysLastUsedAtFromEvents = async (params: {
 
   const rows = await queryClickhouseAst(builder, {
     projectId: params.projectId,
-    tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4607,7 +4592,6 @@ export const getGatewayGuardrailFlaggedCountsFromEvents = async (params: {
 
   const rows = await queryClickhouseAst(builder, {
     projectId: params.projectId,
-    tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4680,7 +4664,6 @@ export const getGatewayGuardrailFlaggedTimeSeriesFromEvents = async (params: {
 
     const rows = await queryClickhouseAst(builder, {
       projectId: params.projectId,
-      tags: { projectId: params.projectId },
       preferredClickhouseService: "EventsReadOnly",
     });
 
@@ -4721,7 +4704,6 @@ export const getGatewayGuardrailFlaggedTimeSeriesFromEvents = async (params: {
 
   const rows = await queryClickhouseAst(builder, {
     projectId: params.projectId,
-    tags: { projectId: params.projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4818,7 +4800,6 @@ export const getSessionMetricsFromEvents = async <
     .limit(sessionIds.length);
   const rows = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4883,7 +4864,6 @@ export async function getLatestSdkVersionInfoFromEvents(params: {
     .orderBy("last_seen", "desc");
   const result = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 
@@ -4958,7 +4938,6 @@ export const getTracesIdentifierForSessionFromEvents = async (
 
   const rows = await queryClickhouseAst(builder, {
     projectId,
-    tags: { projectId },
     preferredClickhouseService: "EventsReadOnly",
   });
 

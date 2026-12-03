@@ -558,7 +558,7 @@ export const getScoresForExperimentItems = async (
     ),
     {
       projectId,
-      tags: { projectId, route: "scores.getScoresForExperimentItems" },
+      tags: { route: "scores.getScoresForExperimentItems" },
       preferredClickhouseService: "EventsReadOnly",
     },
   );
@@ -2473,7 +2473,6 @@ export const getAggregatedScoresForPromptsFromEvents = async (
     {
       projectId,
       tags: {
-        projectId,
         route: "scores.getAggregatedScoresForPromptsFromEvents",
       },
       preferredClickhouseService: "EventsReadOnly",

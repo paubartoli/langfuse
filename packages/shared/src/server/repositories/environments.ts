@@ -66,14 +66,14 @@ export const getEnvironmentsForProject = async (
   // the two cannot share one query.
   const tracingEnvironmentsPromise = queryClickhouseAst(tracingQuery, {
     projectId,
-    tags: { projectId, route: "environments.getEnvironmentsForProject" },
+    tags: { route: "environments.getEnvironmentsForProject" },
     preferredClickhouseService:
       writeMode === "legacy" ? "ReadOnly" : "EventsReadOnly",
   });
 
   const scoreEnvironmentsPromise = queryClickhouseAst(scoresQuery, {
     projectId,
-    tags: { projectId, route: "environments.getEnvironmentsForProject" },
+    tags: { route: "environments.getEnvironmentsForProject" },
     preferredClickhouseService: "ReadOnly",
   });
 
