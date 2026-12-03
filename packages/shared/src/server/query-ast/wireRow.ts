@@ -23,7 +23,7 @@ import { type Compilable, type InferResult } from "kysely";
  *
  * Wire values the type does not model (it says something else):
  * - a `Float64` NaN or infinity arrives as `null`, typed `| null` only
- *   where a helper declares it (`avgIf`);
+ *   where a helper declares it (`avgIf`, `medianExact`, `quantile`);
  * - an integer above 2^53 arrives rounded;
  * - a left-joined column is typed `| null`, but under the default
  *   `join_use_nulls = 0` an unmatched row sends the column's default (`""`,

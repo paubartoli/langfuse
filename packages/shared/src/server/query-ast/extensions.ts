@@ -300,10 +300,13 @@ export function count(): ChExpression<number> {
   return aggregate("count", []);
 }
 
-/** ClickHouse `medianExact(expression)`, NULL when every value is NULL. */
+/**
+ * ClickHouse `medianExact(expression)`. NULL when every value is NULL; over
+ * no rows a float median is NaN, which JSON sends as `null`.
+ */
 export function medianExact<T extends number | null>(
   expression: Expression<T>,
-): ChExpression<T> {
+): ChExpression<T | null> {
   return aggregate("medianExact", [expression]);
 }
 
@@ -1262,12 +1265,13 @@ function parametricAggregate<T>(
 
 /**
  * ClickHouse `quantile(level)(value)`, an approximate quantile. `level` is
- * inlined and must be in [0, 1].
+ * inlined and must be in [0, 1]. Over no rows it is NaN, which JSON sends
+ * as `null`.
  */
 export function quantile(
   level: number,
   value: Expression<unknown>,
-): ChExpression<number> {
+): ChExpression<number | null> {
   if (!(level >= 0 && level <= 1)) {
     throw new QueryCompileError(
       `quantile level must be in [0, 1], got ${level}.`,

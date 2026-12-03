@@ -939,9 +939,6 @@ describe("64-bit results", () => {
     expectTypeOf(arrayLength(eb.ref("e.tags")).expressionType).toEqualTypeOf<
       number | undefined
     >();
-    expectTypeOf(
-      medianExact(eb.ref("e.total_cost")).expressionType,
-    ).toEqualTypeOf<number | undefined>();
     expectTypeOf(grouping(eb.ref("e.name")).expressionType).toEqualTypeOf<
       number | undefined
     >();
@@ -958,6 +955,15 @@ describe("64-bit results", () => {
     >();
     expectTypeOf(
       avgIf(eb.ref("e.total_cost"), isError).expressionType,
+    ).toEqualTypeOf<number | null | undefined>();
+  });
+
+  it("types a median or quantile as nullable: NaN over no rows arrives as null", () => {
+    expectTypeOf(
+      medianExact(eb.ref("e.total_cost")).expressionType,
+    ).toEqualTypeOf<number | null | undefined>();
+    expectTypeOf(
+      quantile(0.5, eb.ref("e.total_cost")).expressionType,
     ).toEqualTypeOf<number | null | undefined>();
   });
 
