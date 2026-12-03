@@ -13,9 +13,9 @@ import {
   createApiKeyCacheKey,
   createAuthzContextCacheKey,
   createGatewayResolveContextCacheKey,
-  gatewayApiFormats,
 } from "./apiKeyCache";
 import { createShaHash } from "./apiKeys";
+import { gatewayApiFormats } from "../../features/ai-gateway/constants";
 
 /** invalidatedApiKeyMarkerTtlSeconds outlasts any in-flight request that read a key before it was invalidated */
 const invalidatedApiKeyMarkerTtlSeconds = 30;

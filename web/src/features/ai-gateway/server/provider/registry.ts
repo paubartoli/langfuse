@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
-import { gatewayApiFormats } from "@langfuse/shared/src/server/auth/apiKeyCache";
 import {
+  gatewayApiFormats,
   PricingTierAttributeConditionSchema,
   PricingTierUsageConditionSchema,
 } from "@langfuse/shared";

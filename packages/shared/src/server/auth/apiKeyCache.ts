@@ -19,15 +19,6 @@ export const createAuthzContextCacheKey = (
 
 export const AUTHZ_CONTEXT_CACHE_PATTERN = `${AUTHZ_CONTEXT_CACHE_KEY_PREFIX}*`;
 
-/** gatewayApiFormats are the API formats the AI gateway resolves keys for */
-export const gatewayApiFormats = [
-  "openai.responses",
-  "openai.chat-completions",
-  "openai.decisions",
-  "openai.embeddings",
-  "anthropic.messages",
-] as const;
-
 /** createGatewayResolveContextCacheKey is the gateway resolve cache key of a secret key hash for one API format */
 export const createGatewayResolveContextCacheKey = (
   apiFormat: string,
