@@ -2,7 +2,7 @@ import { type NextApiRequest, type NextApiResponse } from "next";
 import { logger } from "@langfuse/shared/src/server";
 import { z } from "zod";
 
-import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
+import { deleteApiKeys } from "@/src/features/apiKey/apiKeyService";
 import { type AuthorizationContext } from "@/src/features/auth/policy/types";
 
 export const validateQueryParams = (
@@ -27,7 +27,7 @@ export async function handleDeleteApiKey(
   apiKeyId: string,
   ctx: AuthorizationContext,
 ) {
-  const [deleted] = await apiKeyService.revoke(ctx, { apiKeyId, projectId });
+  const [deleted] = await deleteApiKeys(ctx, { apiKeyId, projectId });
 
   if (!deleted) {
     return res.status(404).json({ message: "API key not found" });

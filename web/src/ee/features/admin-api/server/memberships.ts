@@ -17,7 +17,7 @@ import { Role } from "@langfuse/shared";
 import { OrganizationId } from "@langfuse/shared/rbac";
 import { prisma } from "@langfuse/shared/src/db";
 import { withTransaction } from "@langfuse/shared/src/server";
-import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
+import { deleteApiKeys } from "@/src/features/apiKey/apiKeyService";
 
 // Schema for request body validation
 const MembershipSchema = z.object({
@@ -188,9 +188,9 @@ export async function handleDeleteMembership(
       },
       tx,
     );
-    await apiKeyService.revoke(
+    await deleteApiKeys(
       { ...context, prisma: tx },
-      { memberUserId: before.userId, orgId },
+      { userId: before.userId, orgId },
     );
     await deleteSessionViewsWithoutProjectAccess(tx, {
       userId: validatedBody.data.userId,

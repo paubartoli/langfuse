@@ -2,7 +2,7 @@ import { type NextApiRequest, type NextApiResponse } from "next";
 import { logger } from "@langfuse/shared/src/server";
 import { z } from "zod";
 
-import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
+import { deleteApiKeys } from "@/src/features/apiKey/apiKeyService";
 import { adminContext } from "@/src/features/auth/policy/contextResolver";
 
 export const validateQueryParams = (
@@ -25,7 +25,7 @@ export async function handleDeleteApiKey(
   organizationId: string,
   apiKeyId: string,
 ) {
-  const [deleted] = await apiKeyService.revoke(adminContext(), {
+  const [deleted] = await deleteApiKeys(adminContext(), {
     apiKeyId,
     orgId: organizationId,
   });

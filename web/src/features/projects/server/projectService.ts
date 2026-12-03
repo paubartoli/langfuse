@@ -23,7 +23,7 @@ import {
   type AuditLogActor,
 } from "@/src/features/audit-logs/auditLog";
 import type { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
-import { apiKeyService } from "@/src/features/apiKey/apiKeyService";
+import { deleteApiKeys } from "@/src/features/apiKey/apiKeyService";
 import { emitChbProjectEvent } from "@/src/ee/features/billing/server/chb/chbProjectEvents";
 
 type DeleteProjectParams = {
@@ -31,7 +31,7 @@ type DeleteProjectParams = {
   projectId: string;
   actor: AuditLogActor;
   /** The authenticated caller, whom the project's revoked api keys are audited as. */
-  context: Parameters<typeof apiKeyService.revoke>[0];
+  context: Parameters<typeof deleteApiKeys>[0];
   /** Whether the actor holds `gateway:manage`, required to delete the gateway's ingestion project. */
   canManageGateway: boolean;
 };
@@ -168,7 +168,7 @@ export class ProjectService {
             "Deleting the AI Gateway ingestion project requires the gateway:manage permission.",
           );
         }
-        await apiKeyService.revoke(
+        await deleteApiKeys(
           { ...params.context, prisma: tx },
           { projectId: params.projectId },
         );
